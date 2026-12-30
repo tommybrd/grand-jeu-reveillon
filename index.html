@@ -18,7 +18,6 @@ input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;bord
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .hide{display:none!important}
 .note{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:var(--ivory);color:#1a1408;padding:8px 16px;border-radius:999px;font-weight:500;z-index:30;max-width:92vw;text-align:center}
-.note.local{pointer-events:none}
 .note:empty{display:none}
 .gold{background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,var(--gold3));-webkit-background-clip:text;background-clip:text;color:transparent}
 
@@ -35,84 +34,70 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 
 /* Télé */
 body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
-#tele{position:relative;isolation:isolate;min-height:100vh;padding:3vh 3vw;display:grid;grid-template-columns:24% 1fr 24%;grid-template-rows:auto 1fr auto;gap:4vh 1vw;align-items:start}
+#tele{position:relative;isolation:isolate;min-height:100vh;padding:2vh 2.6vw;display:grid;grid-template-columns:23% 1fr 23%;grid-template-rows:auto auto 1fr auto;gap:2vh 1vw;align-items:start}
 #hearth,#tele::before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-#hearth{width:76%;left:12%;object-fit:fill}
-#tele::before{content:"";z-index:-1;background:linear-gradient(90deg,#100a0a 12%,#100a0ac9 24%,transparent 42% 58%,#100a0ac9 76%,#100a0a 88%),linear-gradient(#100a0afa,#100a0ae0 15%,#160a0788 32%,transparent 55%,#13090728 74%,#100a0afa)}
-.top{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-bottom:2vh;border-bottom:1px solid var(--line)}
-.top h1{font-size:clamp(28px,2.9vw,100px);font-style:italic}
+#hearth{width:76%;left:12%;height:86%;top:14%;object-fit:fill}
+#tele::before{content:"";z-index:-1;background:linear-gradient(90deg,#100a0a 12%,#100a0ac9 24%,transparent 42% 58%,#100a0ac9 76%,#100a0a 88%),linear-gradient(#100a0a 14%,#100a0ae0 29%,#160a0788 45%,transparent 66%,#13090728 80%,#100a0afa)}
+.top{grid-column:1/-1;display:grid;align-items:center;position:relative}
+.top h1{justify-self:center;font-size:max(22px,2.4vw);font-style:italic}
 .top h1::before,.top h1::after{content:"✦";display:inline-block;margin:0 1.4vw;color:var(--gold);font:normal .5em serif;vertical-align:middle}
-.tools{justify-self:end;display:flex;gap:.45vw}
-.tools button,.tools a{display:grid;place-items:center;background:#100a0a66;color:var(--mut);border:1px solid var(--line);border-radius:50%;min-height:0;width:max(34px,2.6vw);aspect-ratio:1;padding:0}
+.tools{position:absolute;right:0;display:flex;gap:.45vw}
+.tools button{display:grid;place-items:center;background:#100a0a66;color:var(--mut);border:1px solid var(--line);border-radius:50%;min-height:0;width:max(32px,2.4vw);aspect-ratio:1;padding:0}
 .tools svg{width:52%;height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tools :is(button,a):hover,.tools [aria-pressed=true]{color:var(--gold2);background:#d9b56a30}
-#phase,.cd small,.local-tag{font-size:max(11px,.88vw);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.cd{grid-area:2/2;text-align:center;padding-top:1vh;color:#ffebbb;text-shadow:0 3px 20px #160500,0 1px 5px #140906}
-.cd small{display:block;color:#ffdfa3;letter-spacing:.3em;font-size:max(14px,1.15vw)}
-.cd strong{display:block;white-space:nowrap;font:normal 7.4vw/1.1 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.cd strong.days{font-size:5.25vw}
-.board{grid-area:2/1/4;align-self:stretch}
-#tele h2{color:var(--gold2);font-size:max(24px,2.1vw);font-style:italic;display:flex;gap:1vw;align-items:center;margin-bottom:2vh}
-#tele h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold3),transparent)}
-#players{display:grid;gap:.7vh;max-height:69vh;overflow:auto;scrollbar-width:thin}
-.card{display:flex;align-items:center;gap:.6vw;padding:.8vh .65vw;background:linear-gradient(105deg,#38261eed,#26181388);border:1px solid var(--line);border-radius:.7vw}
-.card.first{background:linear-gradient(110deg,#714417,#3b2114);border-color:var(--gold)}
-.card .av{width:min(4vw,7.4vh);flex:none}
-.card h3,.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card h3{font-size:max(18px,1.65vw)}
-.card .nm{color:var(--mut);font-size:max(12px,.9vw)}
-.rk,.sc{flex:none;color:var(--gold2);font:normal max(16px,1.25vw) Georgia,serif}
-.sc{margin-left:auto;font-size:max(24px,2.3vw)}
-.sc span{font:400 max(12px,.9vw) Jost,sans-serif;color:var(--mut);margin-left:.22em}
-.bells{display:flex;gap:2px;margin-top:.35vh}
-.bells svg{width:min(1.05vw,2vh)}
-#players.compact .card{padding-block:.35vh}
-#players.compact .av{width:4.7vh}
-#players.compact h3{font-size:max(17px,1.25vw)}
-#players.compact .nm{display:none}
-@media(min-aspect-ratio:5/4) and (min-width:801px){
- #players.compact .card>div:not(.sc){display:flex;align-items:center;gap:.65vw;flex:1}
- #players.compact .bells{margin:0 0 0 auto;max-width:38%;flex:1;justify-content:end}
- #players.compact .card{padding-block:.4vh}
- #players.dense{gap:.42vh}
- #players.dense .card{padding-block:.2vh}
- #players.dense .av{width:4.2vh}
- #players.dense .sc{font-size:3.75vh}
-}
+.tools button:hover,.tools [aria-pressed=true]{color:var(--gold2);background:#d9b56a30}
+.board{grid-column:1/-1;padding-bottom:2vh;border-bottom:1px solid var(--line)}
+#players{display:flex;justify-content:center;gap:.55vw}
+.card{flex:1;max-width:10vw;text-align:center;position:relative}
+.card .av{display:block;width:min(100%,8.6vw,15vh);margin:auto}
+.card h3{font-size:max(16px,1.58vw);margin:.45vh 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.first .av{filter:drop-shadow(0 0 .6vw #ffb93099)}
+.card.first h3{color:var(--gold2)}
+.rk{position:absolute;top:.3vh;left:.3vw;border-radius:50%;background:var(--gold2);color:#281000;font:bold 1.1vw/1.8vw Georgia,serif;width:1.8vw;z-index:1}
+.sc{font:600 max(16px,1.42vw)/1.2 Georgia,serif;color:var(--gold2)}
+.sc span{font:400 .72em Jost,sans-serif;margin-left:.25em}
+.bells{display:flex;justify-content:center;gap:.08vw;margin-top:.3vh}
+.bells svg{width:min(1vw,1.9vh)}
 .card.flash{animation:fl 1s ease 2}
-@keyframes fl{50%{background:#774014}}
-#manage{display:inline-block;margin-top:1.4vh;text-decoration:none;color:var(--gold2);font-size:max(14px,1.05vw)}
-.side{grid-area:2/3}
-.feed{list-style:none;padding:0;margin:0;max-height:30vh;overflow:auto}
+@keyframes fl{50%{transform:translateY(-1vh)}}
+.cd{grid-area:3/2;text-align:center;color:#ffebbb;text-shadow:0 3px 20px #160500,0 1px 5px #140906}
+.cd small{display:block;color:#ffdfa3;letter-spacing:.3em;text-transform:uppercase;font-size:max(13px,1.08vw)}
+.cd strong{display:block;white-space:nowrap;font:normal min(7.4vw,13vh)/1.1 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.cd strong.days{font-size:5.25vw}
+.side{grid-area:3/1/5/2}
+.rules{grid-area:3/3;color:var(--mut)}
+#tele h2{color:var(--gold2);font-size:max(21px,1.9vw);font-style:italic;margin:1vh 0 2vh}
+.feed{list-style:none;padding:0;margin:0;max-height:43vh;overflow:auto}
 .feed li,.rules{font-size:max(14px,1.13vw);overflow-wrap:anywhere}
 .feed li{padding:.75vh 0;border-bottom:1px solid var(--line)}
-.feed time,.feed .empty,.rules{color:var(--mut)}
+.feed time,.feed .empty{color:var(--mut)}
 .feed time{display:block;font-size:.8em}
-.rules{margin-top:4vh}
 .rules b{color:var(--gold2)}
 .values{display:flex;justify-content:space-between;margin-bottom:1vh;font-size:1.15em}
-.qrbox{grid-area:3/3;justify-self:end;display:flex;align-items:center;gap:.8vw;color:var(--mut);text-decoration:none;font-size:max(12px,.95vw);text-align:right}
+.qrbox{grid-area:4/3;justify-self:end;display:flex;align-items:center;gap:.8vw;color:var(--mut);text-decoration:none;font-size:max(12px,.95vw);text-align:right}
 .qrbox strong{display:block;color:var(--gold2);font-size:1.15em}
-.qr{width:clamp(82px,5vw,123px);border-radius:5px}
-.local-tag{grid-area:3/2;align-self:end;text-align:center;font-size:max(10px,.72vw);letter-spacing:.06em}
-.tv .note.local{display:none}
+.qr{width:clamp(98px,5.6vw,150px);border-radius:5px;display:block}
 @media(max-aspect-ratio:5/4),(max-width:800px){
- #tele{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;gap:18px;padding:14px}
- .top{grid-template-columns:1fr auto;gap:10px}
- .top h1{grid-area:1/1;font-size:clamp(20px,4.7vw,34px)}
- .top h1::before,.top h1::after,#phase{display:none}
- .cd{grid-area:2/1/3/3;min-height:42vw}
+ #tele{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:14px}
+ .top h1{justify-self:start;font-size:clamp(18px,4.7vw,34px)}
+ .top h1::before,.top h1::after{display:none}
+ #players{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px}
+ .card{max-width:none}.card .av{width:min(15vw,9vh)}.card h3{font-size:clamp(14px,3vw,22px)}
+ .rk{font-size:12px;width:18px;line-height:18px}.bells svg{width:10px}
+ .cd{min-height:50vw;position:relative}
  .cd strong{font-size:12vw}.cd strong.days{font-size:9vw}
- #hearth{top:55px;left:0;width:100%;height:55vw}
- #tele::before{background:linear-gradient(#100a0a 55px,#100a0a99 24vw,transparent 39vw,#100a0a calc(55vw + 55px))}
- .board{grid-area:3/1}.side{grid-area:3/2}.qrbox{grid-area:4/2}.local-tag{grid-area:4/1;text-align:left}
- #players{max-height:none}.card{padding:7px;gap:6px}.card .av{width:38px}.bells svg{width:12px}
+ #hearth{top:var(--fire-top);left:0;width:100%;height:56vw;mask-image:linear-gradient(transparent,black 35% 77%,transparent)}
+ #tele::before{display:none}
+ .qrbox{align-self:flex-end}
 }
-@media(max-width:600px){
- #tele{display:flex;flex-direction:column;align-items:stretch}
- .cd{min-height:46vw}.board,.side{padding:0 6px}
- .qrbox{align-self:flex-end}.local-tag{text-align:center}.rules{margin-top:22px}
-}
+#evenement{max-width:480px;padding:6vh 20px;margin:auto}
+#evenement h1{font-size:38px}
+#eventForm,#pending{display:grid;gap:16px}
+#eventForm label{font-size:16px;color:var(--gold2)}
+#eventForm button:disabled{opacity:.55;cursor:default}
+#pending:empty{display:none}
+#pending article,#pair{border:1px solid var(--line);padding:12px;border-radius:14px}
+#pending button{margin:8px 8px 0 0}
+#pair img{width:200px;display:block;margin:auto}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #final{position:fixed;inset:0;z-index:25;display:grid;place-items:center;text-align:center;background:rgba(12,10,15,.4);pointer-events:none;padding:16px}
 #final .n{font:700 min(48vh,42vw)/1 "Cormorant Garamond",serif;font-variant-numeric:lining-nums;color:var(--gold2);text-shadow:0 0 60px rgba(217,181,106,.7)}
@@ -178,7 +163,7 @@ dialog::backdrop{background:#000b}
 </style>
 </head>
 <body>
-<div id="note" class="note">Connexion à la partie…</div>
+<div id="note" class="note"></div>
 
 <section id="home">
   <div class="box">
@@ -186,7 +171,6 @@ dialog::backdrop{background:#000b}
     <p>Défis secrets, buzzer et points volés · 31 décembre</p>
     <div class="big">
       <a href="#tele">Écran télé<span>Le tableau des scores en grand, pour le salon</span></a>
-      <a href="#arbitre">Arbitre<span>Sur le téléphone : on note les buzz et les défis</span></a>
     </div>
     <a href="media/credits.txt" style="color:var(--mut)">Crédit vidéo · Minja Klarić · CC BY-SA 4.0</a>
   </div>
@@ -195,31 +179,46 @@ dialog::backdrop{background:#000b}
 <section id="tele" class="hide">
   <video id="hearth" muted loop playsinline preload="none" poster="media/feu.jpg" aria-hidden="true"></video>
   <div class="top">
-    <span id="phase"></span>
     <h1 class="gold">Le grand jeu du Réveillon</h1>
     <div class="tools">
-      <a href="#arbitre" title="Arbitre" aria-label="Arbitre"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4m-7 3v4"/></svg></a>
       <button id="snd" title="Activer le son" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
       <button id="fs" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
     </div>
   </div>
-  <div class="cd"><small id="cdl">Avant 2027</small><strong id="cd">--:--:--</strong></div>
-  <section class="board">
-    <h2>Classement</h2>
+  <section class="board" aria-label="Classement">
     <div id="players"></div>
-    <a id="manage" href="#arbitre">＋ Gérer les invités</a>
   </section>
+  <div class="cd"><small id="cdl">Avant 2027</small><strong id="cd">--:--:--</strong></div>
   <aside class="side">
     <h2>Rebondissements</h2>
     <ul class="feed" id="feed"></ul>
-    <section class="rules"><h2>Défis secrets</h2><div id="rules"></div></section>
   </aside>
-  <div class="local-tag" id="local-tag"></div>
-  <a class="qrbox" href="#arbitre"><span><strong>Scanne-moi ↗</strong>Vue arbitre</span><img class="qr" src="media/arbitre.svg" alt="QR code de la vue arbitre"></a>
+  <section class="rules"><h2>Défis secrets</h2><div id="rules"></div></section>
+  <a class="qrbox hide"><span><strong>Scanne pour envoyer</strong>un événement</span><img class="qr" alt="QR code pour envoyer un événement"></a>
+</section>
+
+<section id="evenement" class="hide">
+  <h1 class="gold">Envoyer un événement</h1>
+  <p id="status" role="status">Connexion à la partie…</p>
+  <form id="eventForm">
+    <label>Ton prénom<select name="who" required></select></label>
+    <label>Que s’est-il passé ?
+      <select name="kind"><option value="reussi">J’ai réussi un défi</option><option value="vol">J’ai démasqué un joueur</option><option value="faux">J’ai lancé une fausse alerte</option></select>
+    </label>
+    <label class="hide">Contre qui ?<select name="tgt" disabled required></select></label>
+    <label>Taille du défi<select name="size" required><option value="">Choisir la taille</option><option>XS</option><option>S</option><option>M</option><option>L</option></select></label>
+    <button disabled>Envoyer</button>
+  </form>
+  <button class="hide" id="retry">Se reconnecter</button>
 </section>
 
 <section id="arbitre" class="hide">
-  <header><h1 class="gold">Arbitre</h1><a href="#tele">Voir l'écran télé</a></header>
+  <header><h1 class="gold">Administration</h1><a href="#tele">Voir l'écran télé</a></header>
+  <details id="pair"><summary>Connecter mon téléphone admin</summary>
+    <p>Scanne ce code privé avant la soirée, puis passe sur l’écran télé dans cet onglet. Ne partage pas ce code.</p>
+    <img alt="Connexion privée de l’administrateur">
+  </details>
+  <div id="pending" aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Sections">
     <button type="button" data-tab="buzz" aria-pressed="true">Buzz</button>
     <button type="button" data-tab="defi" aria-pressed="false">Défi réussi</button>
@@ -281,6 +280,8 @@ dialog::backdrop{background:#000b}
 <div id="toast" class="toast hide"><span id="toast-t"></span><button type="button" id="toast-u">Annuler</button></div>
 <dialog id="dlg"><p style="margin-top:0;font-weight:600">Effacer tous les scores et le journal ?</p><p>Les invités et les réglages sont gardés.</p><div class="row"><button type="button" id="dlg-no">Garder</button><button type="button" class="danger" id="dlg-yes">Effacer</button></div></dialog>
 
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -291,10 +292,10 @@ const guestKey=name=>name.trim().toLocaleLowerCase('fr').normalize('NFD').replac
 const initialPlayers=guests.map(nom=>({nom,id:'invite-'+guestKey(nom).replaceAll(' ','-'),present:true}));
 const DEF={cfg:{pts:{XS:1,S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
 const MIDNIGHT=new Date(2027,0,1,0,0,0);
-let S=structuredClone(DEF),ref=null,ready=false,local=false,first=true,seen=new Set(),lastPhase=null;
+let S=structuredClone(DEF),ready=false,local=false,first=true,seen=new Set(),lastPhase=null;
 let ui={tab:'buzz',who:null,tgt:null,dwho:null},queue=Promise.resolve(),ac=null,alertT=0,toastT=0;
 
-function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players:[],events:Array.isArray(d.events)?d.events:[]}}
+function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players:[],pending:Array.isArray(d.pending)?d.pending:[],events:Array.isArray(d.events)?d.events:[]}}
 const pts=(st,z)=>+st.cfg.pts[z]||0;
 const P=id=>S.players.find(p=>p.id===id);
 const label=id=>{const p=P(id);return p?p.nom:'Invité inconnu'};
@@ -344,22 +345,18 @@ function renderTV(flashIds=[]){
   const cards=pl.map((x,i)=>{if(x.s!==prev){rank=i+1;prev=x.s}
     const top=rank===1&&x.s>0;
     const bells=Array.from({length:S.cfg.jokers},(_,k)=>BELL(k<x.left,false)).join('');
-    const sur=String(x.p.surnom||'').trim();
     return`<article class="card${top?' first':''}${flashIds.includes(x.p.id)?' flash':''}">
       ${ev.length?`<span class="rk">${rank}</span>`:''}${avatar(x.p)}
-      <div><h3>${esc(x.p.nom)}</h3>${sur?`<div class="nm">${esc(sur)}</div>`:''}
-      <div class="bells" aria-label="${x.left} jokers restants">${bells}</div></div>
-      <div class="sc">${x.s}<span>${Math.abs(x.s)>1?'pts':'pt'}</span></div></article>`});
+      <h3 title="${esc(x.p.nom)}">${esc(x.p.nom)}</h3>
+      <div class="sc">${x.s}<span>${Math.abs(x.s)>1?'pts':'pt'}</span></div>
+      <div class="bells" aria-label="${x.left} jokers restants">${bells}</div></article>`});
   const board=$('#players');
-  board.classList.toggle('compact',cards.length>6);
-  board.classList.toggle('dense',cards.length>10);
   board.innerHTML=cards.join('')||'Aucun invité présent';
   const last=ev.slice(-3).reverse();
   $('#feed').innerHTML=last.length?last.map(d=>`<li class="${esc(d.type)}">${describe(d)}<time>${hhmm(d.t)}</time></li>`).join(''):'<li class="empty">Pas encore de buzz. Ouvrez l\'œil…</li>';
   const pp=S.cfg.pts;
   $('#rules').innerHTML=`<div class="values">${SIZES.map(z=>`<span><b>${z}</b> ${+pp[z]}</span>`).join('')}</div>
     <b>Buzz juste</b> · Vole les points du défi.<br><b>Fausse alerte</b> · −1 pt après ${S.cfg.jokers} jokers.`;
-  $('#phase').textContent=S.phase==='revelation'?'Révélation de minuit':'31 décembre 2026';
 }
 
 /* Rendu arbitre */
@@ -369,6 +366,7 @@ function chips(id,sel,dis){
 }
 function sizeBtns(id,act){$(id).innerHTML=SIZES.map(z=>`<button type="button" data-act="${act}" data-size="${z}">${z}<small>${pl_(pts(S,z))}</small></button>`).join('')}
 function renderAR(){
+  renderPending();
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===ui.tab));
   document.querySelectorAll('[data-pan]').forEach(p=>p.classList.toggle('hide',p.dataset.pan!==ui.tab));
   if(ui.tgt===ui.who)ui.tgt=null;
@@ -431,8 +429,9 @@ function onData(raw){
 }
 function note(t){$('#note').textContent=t}
 function save(next){
-  if(local){try{localStorage.setItem('qg-etat',JSON.stringify(next))}catch{}return Promise.resolve()}
-  return ref.set(next)
+  if(remoteAdmin){sendAdmin(next);return Promise.resolve()}
+  if(local){broadcast(next);try{localStorage.setItem('qg-etat',JSON.stringify(next))}catch{}return Promise.resolve()}
+  return Promise.reject(new Error('Hors connexion'))
 }
 function commit(fn,msg,undo){
   if(!ready){toast('Connexion à la partie en cours, réessaie dans un instant');return}
@@ -447,8 +446,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function addEvent(e,msg){commit(s=>{s.events.push({id:uid(),t:Date.now(),...e})},msg,true)}
 
 /* Vues */
-function view(){const h=location.hash.slice(1);return h==='tele'||h==='arbitre'?h:'home'}
-function show(){const v=view();for(const id of['home','tele','arbitre'])$('#'+id).classList.toggle('hide',id!==v);document.body.classList.toggle('tv',v==='tele');render();updateFire();tick()}
+function view(){const h=location.hash.slice(1).split('/')[0];return ['tele','arbitre','evenement'].includes(h)?h:'home'}
+function show(){const v=view();if(v==='tele'&&$('#pair'))$('#pair').open=false;for(const id of['home','tele','arbitre','evenement'])$('#'+id).classList.toggle('hide',id!==v);document.body.classList.toggle('tv',v==='tele');render();updateFire();tick();connectView()}
 addEventListener('hashchange',show);
 
 /* Le décodeur vidéo prend en charge le feu. Le canevas ne tourne qu’à minuit. */
@@ -547,31 +546,223 @@ function goLocal(){
     if(!state.players.some(p=>p.id===guest.id||guestKey(p.nom)===guestKey(guest.nom)))state.players.push({...guest});
   }
   onData(state);
-  $('#note').classList.add('local');
-  $('#local-tag').textContent='Mode local · Scores sur cet appareil';
-  note('Mode local : la télé ne se met pas à jour depuis un autre appareil');
 }
-$('#manage').addEventListener('click',()=>{
-  ui.tab='reglages';
-  addEventListener('hashchange',()=>$('#np-nom').focus(),{once:true});
-});
 addEventListener('storage',e=>{
-  if(!local||e.key!=='qg-etat'||!e.newValue)return;
-  try{onData(JSON.parse(e.newValue))}catch{note('Impossible de lire la partie de cet onglet')}
+  if(remoteAdmin||!local||e.key!=='qg-etat'||!e.newValue)return;
+  try{onData(JSON.parse(e.newValue));broadcast(S)}catch{note('Impossible de lire la partie de cet onglet')}
 });
+/* La télé héberge la partie. Le QR des joueurs ne contient jamais la clé admin. */
+const [,room,key]=location.hash.split('/');
+const remoteAdmin=view()==='arbitre'&&!!room&&!!key;
+const guest=view()==='evenement';
+const form=$('#eventForm'),fields=form.elements;
+let peer,channel,revision=0,adminKey,timeout;
+const admins=new Set();
+const hostUrl=location.origin+location.pathname;
+function qr(img,url){
+  const code=qrcode(0,'M');
+  code.addData(url);code.make();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(code.createSvgTag(3,12)
+    .replace(/white/g,'#eac582').replace(/black/g,'#190f0c').replace('<svg ','<svg shape-rendering="crispEdges" '));
+}
+function roster(){return S.players.filter(p=>p.present!==false).map(({id,nom})=>({id,nom}))}
+function validEvent(e){
+  const active=id=>S.players.some(p=>p.id===id&&p.present!==false);
+  return e&&['vol','reussi','faux'].includes(e.type)&&active(e.who)
+    &&(e.type==='reussi'||(e.tgt!==e.who&&active(e.tgt)))
+    &&(e.type==='faux'||SIZES.includes(e.size));
+}
+function renderPending(){
+  $('#pending').innerHTML=(S.pending||[]).map(e=>{
+    const action=e.type==='reussi'?'défi réussi':(e.type==='vol'?'buzz juste':'fausse alerte')+' contre '+esc(label(e.tgt));
+    return `<article><strong>${esc(label(e.who))}</strong> · ${action} ${esc(e.size||'')} · ${hhmm(e.t)}<br>
+      <button data-accept="${esc(e.id)}">Valider</button><button data-reject="${esc(e.id)}">Refuser</button></article>`;
+  }).join('');
+}
+$('#pending').addEventListener('click',event=>{
+  const {accept,reject}=event.target.dataset;
+  const item=S.pending.find(e=>e.id===(accept||reject));
+  if(!item)return;
+  if(accept&&!validEvent(item)){toast('Vérifie les présences dans Réglages');return}
+  commit(next=>{
+    next.pending=next.pending.filter(e=>e.id!==item.id);
+    if(accept)next.events.push({...item,t:Date.now()});
+  },accept?'Événement validé':'Demande refusée');
+});
+function broadcast(state){
+  revision++;
+  for(const c of admins)if(c.open)c.send({state,revision});
+}
+function serve(c){
+  let last=0;
+  c.on('open',()=>c.send({players:roster()}));
+  c.on('close',()=>admins.delete(c));
+  c.on('error',()=>admins.delete(c));
+  c.on('data',msg=>{
+    if(!msg||typeof msg!=='object')return;
+    if(msg.login===adminKey&&adminKey){
+      admins.add(c);c.send({state:S,revision});return;
+    }
+    if(admins.has(c)){
+      if(msg.revision!==revision||!msg.state){
+        c.send({state:S,revision,conflict:true});return;
+      }
+      onData(msg.state);save(S);return;
+    }
+    const e=msg.event;
+    if(!validEvent(e)||S.pending.length>=50||Date.now()-last<2500){
+      c.send({error:'Envoi refusé. Vérifie les joueurs et réessaie dans quelques secondes.'});return;
+    }
+    last=Date.now();
+    const item={id:uid(),t:last,type:e.type,who:e.who};
+    if(e.type!=='reussi')item.tgt=e.tgt;
+    if(e.type!=='faux')item.size=e.size;
+    commit(next=>next.pending.push(item));
+    c.send({received:true});
+  });
+}
+function sendAdmin(state){
+  if(!channel?.open)throw Error('Connexion perdue');
+  ready=false;
+  timeout=setTimeout(disconnected,12000);
+  channel.send({state,revision});
+}
+function disconnected(){
+  clearTimeout(timeout);
+  if(guest){
+    $('#status').textContent='Connexion perdue. Vérifie que la télé est ouverte ou scanne son nouveau code.';
+    $('#retry').classList.remove('hide');
+    form.querySelector('button').disabled=true;
+  }else if(remoteAdmin){
+    ready=false;$('#arbitre').inert=true;note('Télé déconnectée. Recharge la page ou scanne à nouveau le code privé.');
+  }else{
+    $('.qrbox').classList.add('hide');
+    if(view()==='arbitre')note('Connexion indisponible. Recharge la page pour connecter les téléphones.');
+  }
+}
+// Une paire de canaux privés par onglet, avec le même protocole que WebRTC.
+function tabChannel(name){
+  const bus=new BroadcastChannel(name);
+  const handlers={};
+  bus.onmessage=({data})=>handlers[data.type]?.(data.value);
+  const c={open:true,on(type,fn){handlers[type]=fn},send(value){bus.postMessage({type:'data',value})}};
+  addEventListener('pagehide',()=>{bus.postMessage({type:'close'});bus.close()},{once:true});
+  queueMicrotask(()=>handlers.open?.());
+  return c;
+}
+function listenTabs(id){
+  if(!window.BroadcastChannel)return;
+  const lobby=new BroadcastChannel('reveillon-'+id);
+  lobby.onmessage=({data})=>{
+    if(typeof data!=='string')return;
+    const c=tabChannel(id+data);
+    serve(c);
+    lobby.postMessage({joined:data});
+  };
+}
+function joinHost(){
+  if(!window.BroadcastChannel){joinPeer();return}
+  const lobby=new BroadcastChannel('reveillon-'+room);
+  const name=crypto.randomUUID();
+  const fallback=setTimeout(()=>{lobby.close();joinPeer()},500);
+  lobby.onmessage=({data})=>{
+    if(data.joined!==name)return;
+    clearTimeout(fallback);lobby.close();
+    if(remoteAdmin)channel.send({login:key});
+  };
+  attach(tabChannel(room+name),true);
+  lobby.postMessage(name);
+}
+function connectView(){
+  if((guest||remoteAdmin)&&location.hash.split('/')[1]!==room){location.reload();return}
+  if(guest!==(view()==='evenement')||remoteAdmin!==(view()==='arbitre'&&!!location.hash.split('/')[1]&&!!location.hash.split('/')[2])){
+    location.reload();return;
+  }
+  if(peer||channel||view()==='home')return;
+  if(!window.Peer||!window.qrcode||!crypto.randomUUID){disconnected();return}
+  if(!guest&&!remoteAdmin){
+    adminKey=crypto.randomUUID();
+    peer=new Peer(crypto.randomUUID());
+    listenTabs(peer.id);
+    peer.on('connection',serve);
+    peer.on('open',id=>{
+      const url=hostUrl+'#evenement/'+id;
+      qr($('.qr'),url);$('.qrbox').href=url;$('.qrbox').target='_blank';$('.qrbox').rel='noopener';
+      $('.qrbox').classList.remove('hide');
+      qr($('#pair img'),hostUrl+'#arbitre/'+id+'/'+adminKey);
+      note('');
+    });
+    peer.on('disconnected',()=>{
+      disconnected();
+      setTimeout(()=>{if(peer.disconnected&&!peer.destroyed)peer.reconnect()},4000);
+    });
+    peer.on('error',e=>{if(!['peer-unavailable','webrtc'].includes(e.type))disconnected()});
+    return;
+  }
+  if(!room){disconnected();return}
+  if(remoteAdmin){
+    $('#pair').remove();$('#arbitre header a').remove();
+    $('#arbitre').inert=true;note('Connexion à la télé…');
+  }
+  timeout=setTimeout(disconnected,18000);
+  joinHost();
+}
+function joinPeer(){
+  peer=new Peer(crypto.randomUUID());
+  peer.on('error',disconnected);
+  peer.on('open',()=>{
+    attach(peer.connect(room,{reliable:true}));
+  });
+}
+function attach(connection,tab=false){
+    channel=connection;
+    channel.on('close',disconnected);
+    channel.on('error',disconnected);
+    channel.on('open',()=>{if(!tab&&remoteAdmin)channel.send({login:key})});
+    channel.on('data',msg=>{
+      if(remoteAdmin){
+        if(!msg.state)return;
+        clearTimeout(timeout);revision=msg.revision;
+        ready=true;$('#arbitre').inert=false;note('');onData(msg.state);
+        if(msg.conflict)toast('La partie a changé. Vérifie puis répète ton action.');
+      }else if(msg.players){
+        clearTimeout(timeout);
+        for(const input of [fields.who,fields.tgt]){
+          input.replaceChildren(new Option('Choisir un joueur',''));
+          for(const p of msg.players)input.add(new Option(p.nom,p.id));
+        }
+        $('#status').textContent='Choisis ton prénom et indique ce qui vient de se passer.';
+        $('#retry').classList.add('hide');
+        form.querySelector('button').disabled=false;
+      }else if(msg.received||msg.error){
+        clearTimeout(timeout);
+        $('#status').textContent=msg.received?'Événement envoyé ! En attente de validation.':msg.error;
+        form.querySelector('button').disabled=false;
+        if(msg.received){form.reset();updateFields()}
+      }
+    });
+}
+function updateFields(){
+  fields.tgt.disabled=fields.kind.value==='reussi';
+  fields.size.disabled=fields.kind.value==='faux';
+  for(const input of [fields.tgt,fields.size])input.parentNode.classList.toggle('hide',input.disabled);
+  for(const opt of fields.tgt.options)opt.disabled=!!opt.value&&opt.value===fields.who.value;
+  if(fields.tgt.value===fields.who.value)fields.tgt.value='';
+}
+form.addEventListener('change',updateFields);
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!channel?.open){disconnected();return}
+  const {who,kind,tgt,size}=fields;
+  channel.send({event:{who:who.value,type:kind.value,tgt:tgt.value,size:size.value}});
+  form.querySelector('button').disabled=true;
+  $('#status').textContent='Envoi en cours…';
+  timeout=setTimeout(disconnected,12000);
+});
+$('#retry').onclick=()=>location.reload();
+new ResizeObserver(()=>$('#tele').style.setProperty('--fire-top',$('.cd').offsetTop+'px')).observe($('.board'));
+if(!remoteAdmin&&view()!=='evenement')goLocal();
 show();
-(async()=>{
-  const timer=setTimeout(()=>{if(!ready)note('La partie ne répond pas encore… vérifie la connexion')},10000);
-  let db=null;
-  try{db=window.claude?.use?await window.claude.use('db'):null}catch{db=null}
-  if(!db){clearTimeout(timer);goLocal();return}
-  try{ref=db.doc('jeu/etat')}catch{clearTimeout(timer);goLocal();return}
-  ref.onSnapshot(snap=>{
-    if(!snap.metadata.fromCache){clearTimeout(timer);ready=true;note('')}
-    if(snap.exists)onData(snap.data());
-    else if(!snap.metadata.fromCache)onData(null);
-  },()=>{clearTimeout(timer);note('Connexion à la partie perdue : recharge la page')});
-})();
 }
 </script>
 </body>
