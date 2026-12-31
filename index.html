@@ -35,8 +35,11 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 /* Télé */
 body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 #tele{position:relative;isolation:isolate;min-height:100vh;padding:2vh 2.6vw;display:grid;grid-template-columns:23% 1fr 23%;grid-template-rows:auto auto 1fr auto;gap:2vh 1vw;align-items:start}
-#hearth,#tele::before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-#hearth{width:76%;left:12%;height:86%;top:14%;object-fit:fill}
+#backdrop,#tele::before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+#backdrop{overflow:hidden;pointer-events:none;container-type:size}
+#backdrop iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;width:max(100%,177.78cqh);height:max(100%,56.25cqw);opacity:0}
+#backdrop.playing iframe{opacity:1}
+#hearth{position:absolute;width:76%;left:12%;height:86%;top:14%;object-fit:fill}
 #tele::before{content:"";z-index:-1;background:linear-gradient(90deg,#100a0a 12%,#100a0ac9 24%,transparent 42% 58%,#100a0ac9 76%,#100a0a 88%),linear-gradient(#100a0a 14%,#100a0ae0 29%,#160a0788 45%,transparent 66%,#13090728 80%,#100a0afa)}
 .top{grid-column:1/-1;display:grid;align-items:center;position:relative}
 .top h1{line-height:1.25;padding:.08em .12em .2em;margin-block:-.08em -.16em;justify-self:center;font-size:max(22px,2.4vw);font-style:italic}
@@ -96,7 +99,8 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
  .bells svg{width:10px}
  .cd{min-height:50vw;position:relative}
  .cd strong{font-size:12vw}.cd strong.days{font-size:9vw}
- #hearth{top:var(--fire-top);left:0;width:100%;height:56vw;mask-image:linear-gradient(transparent,black 35% 77%,transparent)}
+ #backdrop{top:var(--fire-top);left:0;width:100%;height:56vw;mask-image:linear-gradient(transparent,black 35% 77%,transparent)}
+ #hearth{inset:0;width:100%;height:100%}
  #tele::before{display:none}
  .qrbox{align-self:flex-end}
 }
@@ -186,7 +190,9 @@ dialog::backdrop{background:#000b}
 </section>
 
 <section id="tele" class="hide">
-  <video id="hearth" muted loop playsinline preload="none" poster="media/feu.jpg" aria-hidden="true"></video>
+  <div id="backdrop" aria-hidden="true">
+    <video id="hearth" muted loop playsinline preload="none" poster="media/feu.jpg" aria-hidden="true"></video>
+  </div>
   <div class="top">
     <h1 class="gold">Le grand jeu du Réveillon</h1>
     <div class="tools">
@@ -498,13 +504,65 @@ function view(){const h=location.hash.slice(1).split('/')[0];return ['tele','arb
 function show(){const v=view();if(v==='tele'&&$('#pair'))$('#pair').open=false;for(const id of['home','tele','arbitre','evenement'])$('#'+id).classList.toggle('hide',id!==v);document.body.classList.toggle('tv',v==='tele');render();updateFire();tick();connectView()}
 addEventListener('hashchange',show);
 
-/* Le décodeur vidéo prend en charge le feu. Le canevas ne tourne qu’à minuit. */
+/* Le lecteur reste isolé de la partie et de la clé admin. */
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
-const hearth=$('#hearth');
-function updateFire(){
-  if(view()!=='tele'||document.hidden||motion.matches){hearth.pause();return}
+const hearth=$('#hearth'),backdrop=$('#backdrop');
+const youtube='https://www.youtube-nocookie.com',videoId='MB4Xh3_nYfo';
+let player,handshake,deadline;
+function stopPlayer(){
+  clearInterval(handshake);
+  clearTimeout(deadline);
+  player?.remove();
+  player=null;
+  backdrop.classList.remove('playing');
+}
+function fallback(){
+  stopPlayer();
   if(!hearth.hasAttribute('src'))hearth.src='media/feu.mp4';
-  hearth.play().catch(()=>{ /* L'affiche reste visible si la lecture est bloquée. */ });
+  hearth.play().catch(()=>{});
+}
+function playerMessage(event,func,args=[]){
+  player.contentWindow.postMessage(JSON.stringify({event,func,args,id:'fire'}),youtube);
+}
+window.addEventListener('message',e=>{
+  if(!player||e.origin!==youtube||e.source!==player.contentWindow)return;
+  let msg;
+  try{msg=JSON.parse(e.data)}catch{return}
+  if(msg?.event==='onError'){fallback();return}
+  if(msg?.event==='onReady'){
+    clearInterval(handshake);
+    playerMessage('command','addEventListener',['onError']);
+    playerMessage('command','addEventListener',['onStateChange']);
+    playerMessage('command','mute');
+    playerMessage('command','playVideo');
+  }
+  const state=msg?.event==='onStateChange'?msg.info:msg?.info?.playerState;
+  if(state===1){
+    clearInterval(handshake);
+    clearTimeout(deadline);
+    hearth.pause();
+    backdrop.classList.add('playing');
+  }else if(state===0){
+    playerMessage('command','playVideo');
+  }
+});
+function updateFire(){
+  if(view()!=='tele'||document.hidden||motion.matches){stopPlayer();hearth.pause();return}
+  if(player)return;
+  player=document.createElement('iframe');
+  player.title='Cheminée du réveillon';
+  player.tabIndex=-1;
+  player.allow='autoplay; encrypted-media';
+  player.referrerPolicy='strict-origin-when-cross-origin';
+  const params=new URLSearchParams({autoplay:1,mute:1,playsinline:1,controls:0,loop:1,playlist:videoId,enablejsapi:1,origin:location.origin,disablekb:1,rel:0});
+  player.src=youtube+'/embed/'+videoId+'?'+params;
+  player.onload=()=>{
+    if(!player)return;
+    clearInterval(handshake);
+    handshake=setInterval(()=>playerMessage('listening'),300);
+  };
+  backdrop.append(player);
+  deadline=setTimeout(fallback,15000);
 }
 motion.addEventListener('change',updateFire);
 document.addEventListener('visibilitychange',updateFire);
