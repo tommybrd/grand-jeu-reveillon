@@ -785,7 +785,7 @@ const remoteAdmin=view()==='arbitre'&&!!room&&!!key;
 const guest=view()==='evenement';
 const form=$('#eventForm'),fields=form.elements;
 for(const size of SIZES)fields.size.add(new Option(size,size));
-let peer,channel,revision=0,adminKey,timeout;
+let peer,channel,revision=0,adminKey,timeout,tries=0,joined=false,why='';
 const admins=new Set();
 const hostUrl=location.origin+location.pathname;
 function qr(img,url){
@@ -845,7 +845,12 @@ function sendAdmin(state){
 function disconnected(){
   clearTimeout(timeout);
   if(guest){
-    $('#status').textContent='Connexion perdue. Vérifie que la télé est ouverte ou scanne son nouveau code.';
+    // Téléphones (Android surtout) : la première négociation WebRTC échoue parfois. On réessaie seul.
+    if(tries<4&&!document.hidden){
+      $('#status').textContent=`Connexion à la partie… (essai ${tries+1}/4)`;
+      setTimeout(joinPeer,1200);return;
+    }
+    $('#status').textContent='Connexion perdue'+(why?' ('+why+')':'')+'. Reste sur le Wi-Fi de la maison, ouvre le lien dans Chrome, puis touche « Se reconnecter ».';
     $('#retry').classList.remove('hide');
     form.querySelector('button').disabled=true;
   }else if(remoteAdmin){
@@ -923,16 +928,27 @@ function connectView(){
   joinHost();
 }
 function joinPeer(){
-  peer=new Peer(crypto.randomUUID());
-  peer.on('error',disconnected);
-  peer.on('open',()=>{
-    attach(peer.connect(room,{reliable:true}));
+  tries++;clearTimeout(timeout);
+  try{channel?.close?.()}catch{}
+  try{peer?.destroy()}catch{}
+  channel=null;
+  const me=peer=new Peer(crypto.randomUUID());
+  timeout=setTimeout(()=>{if(peer===me){why='délai dépassé';disconnected()}},12000);
+  me.on('error',e=>{if(peer!==me)return;why=e?.type||'erreur';disconnected()});
+  me.on('open',()=>{
+    if(peer!==me)return;
+    attach(me.connect(room,{reliable:true}));
   });
 }
+// Revenir sur l'onglet après une mise en veille : se reconnecter tout seul.
+addEventListener('visibilitychange',()=>{
+  if(guest&&!document.hidden&&!channel?.open){tries=0;why='';joinPeer()}
+});
 function attach(connection,tab=false){
     channel=connection;
-    channel.on('close',disconnected);
-    channel.on('error',disconnected);
+    const live=()=>channel===connection;
+    channel.on('close',()=>{if(live()){why=why||'fermée';disconnected()}});
+    channel.on('error',e=>{if(live()){why=e?.type||'erreur';disconnected()}});
     channel.on('open',()=>{if(!tab&&remoteAdmin)channel.send({login:key})});
     channel.on('data',msg=>{
       if(remoteAdmin){
@@ -941,7 +957,7 @@ function attach(connection,tab=false){
         ready=true;$('#arbitre').inert=false;note('');onData(msg.state);
         if(msg.conflict)toast('La partie a changé. Vérifie puis répète ton action.');
       }else if(msg.players){
-        clearTimeout(timeout);
+        clearTimeout(timeout);tries=0;why='';joined=true;
         for(const input of [fields.who,fields.tgt]){
           input.replaceChildren(new Option('Choisir un joueur',''));
           for(const p of msg.players)input.add(new Option(p.nom,p.id));
@@ -974,7 +990,7 @@ form.addEventListener('submit',e=>{
   $('#status').textContent='Envoi en cours…';
   timeout=setTimeout(disconnected,12000);
 });
-$('#retry').onclick=()=>location.reload();
+$('#retry').onclick=()=>{tries=0;why='';$('#retry').classList.add('hide');joinPeer()};
 new ResizeObserver(()=>$('#tele').style.setProperty('--fire-top',($('#hour').classList.contains('hide')?$('.cd'):$('#hour')).offsetTop+'px')).observe($('.board'));
 if(!remoteAdmin&&view()!=='evenement')goLocal();
 show();
