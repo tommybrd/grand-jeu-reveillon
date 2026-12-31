@@ -302,6 +302,8 @@ dialog::backdrop{background:#000b}
     <h2>Décompte de minuit</h2>
     <p class="hint">Pour vérifier que la télé suit : lance un décompte de test de 15 secondes, avec le feu d'artifice.</p>
     <button type="button" id="demo">Tester le décompte final (15 s)</button>
+    <button type="button" class="danger" id="reset">Réinitialiser le jeu</button>
+    <p class="hint">Après les tests, repars à zéro avec les mêmes invités et réglages.</p>
     <h2>Points par taille</h2>
     <div class="row" id="pts"></div>
     <h2>Jokers</h2>
@@ -313,8 +315,6 @@ dialog::backdrop{background:#000b}
     <p class="hint">Les initiales remplacent les photos manquantes. Décoche « Là » pour cacher un absent. Le surnom est facultatif.</p>
     <div class="plist" id="pl"></div>
     <div class="row"><input id="np-nom" placeholder="Prénom" aria-label="Prénom du nouvel invité"><input id="np-sur" placeholder="Surnom (facultatif)" aria-label="Surnom"><button type="button" id="np-add">Ajouter</button></div>
-    <h2>Remise à zéro</h2>
-    <button type="button" class="danger" id="reset">Effacer tous les scores</button>
   </div>
 </section>
 
@@ -322,7 +322,15 @@ dialog::backdrop{background:#000b}
 <div id="final" class="hide" aria-live="polite"></div>
 <div id="alert" class="hide"><div class="in" id="alert-in"></div></div>
 <div id="toast" class="toast hide"><span id="toast-t"></span><button type="button" id="toast-u">Annuler</button></div>
-<dialog id="dlg"><p style="margin-top:0;font-weight:600">Effacer tous les scores et le journal ?</p><p>Les invités et les réglages sont gardés.</p><div class="row"><button type="button" id="dlg-no">Garder</button><button type="button" class="danger" id="dlg-yes">Effacer</button></div></dialog>
+<dialog id="dlg" aria-labelledby="reset-title">
+  <h2 id="reset-title">Réinitialiser le jeu ?</h2>
+  <p>Les scores, les compteurs de défis et le journal seront effacés définitivement. Chaque joueur retrouvera tous ses jokers.</p>
+  <p>Le test de minuit s’arrêtera et la partie repassera en mode « En jeu ». Les invités, les présences et les réglages seront conservés.</p>
+  <div class="row">
+    <button type="button" id="dlg-no" autofocus>Annuler</button>
+    <button type="button" class="danger" id="dlg-yes">Réinitialiser</button>
+  </div>
+</dialog>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
@@ -341,7 +349,7 @@ const MIDNIGHT=new Date(2027,0,1,0,0,0);
 let S=structuredClone(DEF),ready=false,local=false,first=true,seen=new Set(),lastPhase=null;
 let ui={tab:'buzz',who:null,tgt:null,dwho:null},queue=Promise.resolve(),ac=null,alertT=0,toastT=0;
 
-function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players.map(p=>({...p,nom:floNames.get(guestKey(p.nom))||p.nom})):[],events:Array.isArray(d.events)?d.events:[]}}
+function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,resetId:d.resetId||'',players:Array.isArray(d.players)?d.players.map(p=>({...p,nom:floNames.get(guestKey(p.nom))||p.nom})):[],events:Array.isArray(d.events)?d.events:[]}}
 // Conserver les points des anciennes missions XS, même sans barème sauvegardé.
 const pts=(st,z)=>+(st.cfg.pts[z]??(z==='XS'?1:0))||0;
 const P=id=>S.players.find(p=>p.id===id);
@@ -488,8 +496,25 @@ function showAlert(d){
 }
 
 /* Données */
+function clearRound(){
+  ui.who=ui.tgt=ui.dwho=null;
+  seen.clear();
+  clearTimeout(alertT);
+  $('#alert').classList.add('hide');
+  $('#toast').classList.add('hide');
+  $('#dlg').close();
+  if(S.demo){
+    celebrated.delete(S.demo);
+    party=0;sparks=[];lastSec=null;
+    g2.clearRect(0,0,fx.width,fx.height);
+    $('#final').className='hide';
+    $('#final').replaceChildren();
+  }
+}
 function onData(raw){
   const next=norm(raw?structuredClone(raw):null);
+  const reset=!first&&next.resetId!==S.resetId;
+  if(reset)clearRound();
   const alertId=$('#alert').dataset.event;
   if(alertId&&!next.events.some(e=>e.id===alertId))$('#alert').classList.add('hide');
   const fresh=next.events.filter(e=>e&&e.id&&!seen.has(e.id));
@@ -497,6 +522,7 @@ function onData(raw){
   const phaseChanged=lastPhase!==null&&next.phase!==lastPhase;
   lastPhase=next.phase;S=next;
   const latest=!first&&fresh.length?fresh[fresh.length-1]:null;
+  if(reset)tick();
   render(latest?[latest.who]:[]);
   if(latest)showAlert(compute(S).ev.find(e=>e.id===latest.id)||latest);
   else if(!first&&phaseChanged&&S.phase==='revelation')showAlert('rev');
@@ -511,6 +537,7 @@ function save(next){
 function commit(fn,msg,undo){
   if(!ready){toast('Connexion à la partie en cours, réessaie dans un instant');return}
   const next=structuredClone(S);fn(next);
+  if(next.resetId!==S.resetId)clearRound();
   next.events.forEach(e=>e&&e.id&&seen.add(e.id));
   S=next;render();
   queue=queue.then(()=>save(next)).catch(e=>{toast(e?.code==='invalid_argument'?'Enregistrement refusé : tu n\'as pas les droits d\'écriture':'Échec de l\'enregistrement, réessaie')});
@@ -522,7 +549,7 @@ function addEvent(e,msg){const id=uid();commit(s=>{s.events.push({id,t:Date.now(
 
 /* Vues */
 function view(){const h=location.hash.slice(1).split('/')[0];return ['tele','arbitre','evenement'].includes(h)?h:'home'}
-function show(){const v=view();if(v==='tele'&&$('#pair'))$('#pair').open=false;for(const id of['home','tele','arbitre','evenement'])$('#'+id).classList.toggle('hide',id!==v);document.body.classList.toggle('tv',v==='tele');render();updateFire();tick();connectView()}
+function show(){const v=view();if(v!=='tele')$('#alert').classList.add('hide');if(v==='tele'&&$('#pair'))$('#pair').open=false;for(const id of['home','tele','arbitre','evenement'])$('#'+id).classList.toggle('hide',id!==v);document.body.classList.toggle('tv',v==='tele');render();updateFire();tick();connectView()}
 addEventListener('hashchange',show);
 
 /* Le lecteur reste isolé de la partie et de la clé admin. */
@@ -678,7 +705,12 @@ $('#np-add').addEventListener('click',()=>{
 });
 $('#reset').addEventListener('click',()=>{try{$('#dlg').showModal()}catch{$('#dlg').setAttribute('open','')}});
 $('#dlg-no').addEventListener('click',()=>$('#dlg').close());
-$('#dlg-yes').addEventListener('click',()=>{$('#dlg').close();commit(s=>{s.events=[];s.phase='jeu'},'Scores remis à zéro')});
+$('#dlg-yes').addEventListener('click',()=>{
+  if(view()!=='arbitre'||!$('#dlg').open)return;
+  commit(s=>{
+    s.events=[];s.phase='jeu';s.demo=0;s.resetId=uid();
+  },'Jeu réinitialisé · La partie est prête');
+});
 $('#alert').addEventListener('click',()=>$('#alert').classList.add('hide'));
 $('#snd').addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();sound('vol');$('#snd').setAttribute('aria-pressed','true');toast('Son activé')}catch{toast('Son indisponible')}});
 $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('Plein écran refusé par le navigateur')}});
