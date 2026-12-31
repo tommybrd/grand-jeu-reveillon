@@ -287,7 +287,7 @@ dialog::backdrop{background:#000b}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SIZES=['XS','S','M','L'];
-const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Gabin'];
+const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Gabin','Romy'];
 const guestKey=name=>name.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const initialPlayers=guests.map(nom=>({nom,id:'invite-'+guestKey(nom).replaceAll(' ','-'),present:true}));
 const DEF={cfg:{pts:{XS:1,S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
