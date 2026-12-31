@@ -788,6 +788,40 @@ for(const size of SIZES)fields.size.add(new Option(size,size));
 let peer,channel,revision=0,adminKey,timeout,tries=0,joined=false,why='';
 const admins=new Set();
 const hostUrl=location.origin+location.pathname;
+// Relais cloud (Supabase, HTTPS simple) : les téléphones invités n'ont plus besoin de WebRTC.
+const CLOUD='https://vykrtwpafwriyxzwsncp.supabase.co/rest/v1/reveillon_events';
+const CLOUD_KEY='sb_publishable_nZ22SYZlBTOjAN-K_IuxSg_USnDF1_3';
+let cloudES=null;
+function cloudHost(id){
+  if(cloudES)return;
+  let last=0,busy=false;const done=new Set();
+  const poll=async()=>{
+    if(busy)return;busy=true;
+    try{
+      const r=await fetch(`${CLOUD}?room=eq.${encodeURIComponent(id)}&id=gt.${last}&order=id.asc&select=id,payload`,{headers:{apikey:CLOUD_KEY},cache:'no-store'});
+      if(r.ok)for(const row of await r.json()){
+        last=Math.max(last,row.id);
+        const msg=row.payload;if(!msg||done.has(msg.n))continue;done.add(msg.n);
+        const e=msg.event;if(!validEvent(e))continue;
+        const item={id:uid(),t:Date.now(),type:e.type,who:e.who};
+        if(needsTarget(e.type))item.tgt=e.tgt;
+        if(needsSize(e.type))item.size=e.size;
+        onData({...S,events:[...S.events,item]});save(S);
+      }
+    }catch{}finally{busy=false}
+  };
+  cloudES=setInterval(poll,2000);poll();
+}
+function cloudGuest(){
+  clearTimeout(timeout);
+  for(const input of [fields.who,fields.tgt]){
+    input.replaceChildren(new Option('Choisir un joueur',''));
+    for(const p of initialPlayers)input.add(new Option(p.nom,p.id));
+  }
+  channel={open:true,cloud:true};
+  $('#status').textContent='Choisis ton prénom et indique ce qui vient de se passer.';
+  $('#retry').classList.add('hide');form.querySelector('button').disabled=false;
+}
 function qr(img,url){
   const code=qrcode(0,'M');
   code.addData(url);code.make();
@@ -910,6 +944,7 @@ function connectView(){
       qr($('.qr'),url);$('.qrbox').href=url;$('.qrbox').target='_blank';$('.qrbox').rel='noopener';
       $('.qrbox').classList.remove('hide');
       qr($('#pair img'),hostUrl+'#arbitre/'+id+'/'+adminKey);
+      cloudHost(id);
       note('');
     });
     peer.on('disconnected',()=>{
@@ -924,6 +959,7 @@ function connectView(){
     $('#pair').remove();$('#arbitre header a').remove();
     $('#arbitre').inert=true;note('Connexion à la télé…');
   }
+  if(guest){cloudGuest();return}
   timeout=setTimeout(disconnected,18000);
   joinHost();
 }
@@ -983,8 +1019,16 @@ function updateFields(){
 form.addEventListener('change',updateFields);
 form.addEventListener('submit',e=>{
   e.preventDefault();
-  if(!channel?.open){disconnected();return}
   const {who,kind,tgt,size}=fields;
+  if(channel?.cloud){
+    const btn=form.querySelector('button');btn.disabled=true;$('#status').textContent='Envoi en cours…';
+    fetch(CLOUD,{method:'POST',headers:{apikey:CLOUD_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({room,payload:{n:uid(),event:{who:who.value,type:kind.value,tgt:tgt.value,size:size.value}}})})
+      .then(r=>{if(!r.ok)throw Error(r.status);$('#status').textContent='Rebondissement envoyé à la télé !';form.reset();updateFields()})
+      .catch(()=>{$('#status').textContent='Envoi impossible. Vérifie le réseau et réessaie.'})
+      .finally(()=>{btn.disabled=false});
+    return;
+  }
+  if(!channel?.open){disconnected();return}
   channel.send({event:{who:who.value,type:kind.value,tgt:tgt.value,size:size.value}});
   form.querySelector('button').disabled=true;
   $('#status').textContent='Envoi en cours…';
