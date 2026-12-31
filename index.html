@@ -59,6 +59,11 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 #leaders.compact{font-size:1.12em}
 .sc{font:600 max(16px,1.42vw)/1.2 Georgia,serif;color:var(--gold2)}
 .sc span{font:400 .72em Jost,sans-serif;margin-left:.25em}
+.results{display:flex;align-items:center;justify-content:center;gap:.65em;font:600 clamp(13px,1.15vw,32px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:.35vh 0}
+.results span{display:inline-flex;align-items:center;gap:.22em}
+.results svg{width:1em;height:1em}
+.results .win{color:#8ce4b5}
+.results .loss{color:#ff998b}
 .bells{display:flex;justify-content:center;gap:.08vw;margin-top:.3vh}
 .bells svg{width:min(1vw,1.9vh)}
 .card.flash{animation:fl 1s ease 2}
@@ -217,7 +222,7 @@ dialog::backdrop{background:#000b}
   <form id="eventForm">
     <label>Ton prénom<select name="who" required></select></label>
     <label>Que s’est-il passé ?
-      <select name="kind"><option value="reussi">J’ai réussi un défi</option><option value="vol">J’ai démasqué un joueur</option><option value="faux">J’ai lancé une fausse alerte</option></select>
+      <select name="kind"><option value="reussi">J’ai réussi un défi</option><option value="echec">J’ai échoué sans être démasqué</option><option value="vol">J’ai démasqué un joueur</option><option value="faux">J’ai lancé une fausse alerte</option></select>
     </label>
     <label class="hide">Contre qui ?<select name="tgt" disabled required></select></label>
     <label>Taille du défi<select name="size" required><option value="">Choisir la taille</option><option>XS</option><option>S</option><option>M</option><option>L</option></select></label>
@@ -234,7 +239,7 @@ dialog::backdrop{background:#000b}
   </details>
   <div class="tabs" role="group" aria-label="Sections">
     <button type="button" data-tab="buzz" aria-pressed="true">Buzz</button>
-    <button type="button" data-tab="defi" aria-pressed="false">Défi réussi</button>
+    <button type="button" data-tab="defi" aria-pressed="false">Défis</button>
     <button type="button" data-tab="journal" aria-pressed="false">Journal</button>
     <button type="button" data-tab="reglages" aria-pressed="false">Réglages</button>
   </div>
@@ -251,10 +256,11 @@ dialog::backdrop{background:#000b}
   </div>
 
   <div class="pan hide" data-pan="defi">
-    <h2>Qui a réussi son défi ?</h2>
-    <p class="hint">À noter quand un défi est réussi sans être démasqué, ou à minuit, au moment de la révélation.</p>
+    <h2>Qui a tenté un défi ?</h2>
+    <p class="hint">Choisis la taille du défi réussi ou indique un échec. Un défi démasqué est déjà compté comme un échec.</p>
     <div class="chips" id="df-who"></div>
     <div class="verd ok" id="df-ok"></div>
+    <button type="button" class="fauxbtn" data-act="echec">Défi échoué sans être démasqué · 0 pt</button>
   </div>
 
   <div class="pan hide" data-pan="journal">
@@ -314,23 +320,27 @@ const P=id=>S.players.find(p=>p.id===id);
 const label=id=>{if(id===null)return 'un ancien invité';const p=P(id);return p?p.nom:'Invité inconnu'};
 
 function compute(st){
-  const sc={},used={},ev=[];
+  const sc={},used={},ev=[],won={},lost={};
   for(const p of st.players){sc[p.id]=0;used[p.id]=0}
   for(const e of st.events){
     if(!(e.who in sc)){sc[e.who]=0;used[e.who]=0}
     const n=pts(st,e.size),d={...e,delta:0,cost:0};
+    if(e.type==='reussi')won[e.who]=(won[e.who]||0)+1;
+    const failed=e.type==='vol'?e.tgt:e.type==='echec'?e.who:null;
+    if(failed)lost[failed]=(lost[failed]||0)+1;
     if(e.type==='reussi'){sc[e.who]+=n;d.delta=n}
     else if(e.type==='vol'){if(st.cfg.mode==='tous')used[e.who]++;sc[e.who]+=n;d.delta=n}
     else if(e.type==='faux'){used[e.who]++;if(used[e.who]>st.cfg.jokers){sc[e.who]-=1;d.delta=-1;d.cost=1}else d.joker=used[e.who]}
     ev.push(d)
   }
-  return{sc,used,ev}
+  return{sc,used,ev,won,lost}
 }
 const pl_=n=>`${n} pt${Math.abs(n)>1?'s':''}`;
 function describe(d){
   const a=esc(label(d.who)),b=esc(label(d.tgt));
   if(d.type==='vol')return`${a} a démasqué ${b} et lui vole ${pl_(d.delta)} (défi ${esc(d.size)})`;
   if(d.type==='faux')return d.cost?`Fausse alerte de ${a} sur ${b} : −1 pt`:`Fausse alerte de ${a} sur ${b} : joker ${d.joker} utilisé`;
+  if(d.type==='echec')return`${a} a échoué à son défi`;
   if(d.type==='reussi')return`${a} réussit un défi ${esc(d.size)} : +${pl_(d.delta)}`;
   return''
 }
@@ -358,9 +368,16 @@ function avatar(p){
 }
 const BELL=(on,dark)=>{const f=on?(dark?'#1a1408':'#f3dfa6'):'none',s=on?(dark?'#1a1408':'#f3dfa6'):(dark?'#6b5528':'#5a5060');return`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" fill="${f}" stroke="${s}" stroke-width="1.6"/><circle cx="12" cy="19.5" r="2" fill="${on?f:s}"/></svg>`};
 
+function results(wins,losses){
+  const count=(value,ok)=>`<span class="${ok?'win':'loss'}" title="${ok?'Défis réussis':'Défis échoués'}">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/>
+    <path d="${ok?'M5 10l3 3 7-7':'M6 6l8 8M6 14l8-8'}" stroke="#1b110e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>${value}</span>`;
+  return `<div class="results" role="img" aria-label="Défis réussis : ${wins}, échoués : ${losses}">${count(wins,true)}${count(losses,false)}</div>`;
+}
+
 /* Rendu télé */
 function renderTV(flashIds=[]){
-  const{sc,used,ev}=compute(S);
+  const{sc,used,ev,won,lost}=compute(S);
   const pl=S.players.filter(p=>p.present!==false).map(p=>({p,s:sc[p.id]||0,left:Math.max(0,S.cfg.jokers-(used[p.id]||0))})).sort((a,b)=>b.s-a.s||String(a.p.nom).localeCompare(b.p.nom));
   const best=pl[0]?.s;
   const leaders=pl.filter(x=>x.s===best);
@@ -376,6 +393,7 @@ function renderTV(flashIds=[]){
       ${avatar(x.p)}
       <h3 title="${esc(x.p.nom)}">${esc(x.p.nom)}</h3>
       <div class="sc">${x.s}<span>${Math.abs(x.s)>1?'pts':'pt'}</span></div>
+      ${results(won[x.p.id]||0,lost[x.p.id]||0)}
       <div class="bells" aria-label="${x.left} jokers restants">${bells}</div></article>`});
   const board=$('#players');
   board.innerHTML=cards.join('')||'Aucun invité présent';
@@ -421,7 +439,7 @@ function render(flash){const v=view();if(v==='tele')renderTV(flash);if(v==='arbi
 function sound(kind){
   if(!ac)return;const t=ac.currentTime;
   const tone=(f,type,v,dur,at=0)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+at+dur);o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur+0.05)};
-  if(kind==='faux'){tone(220,'triangle',.2,.5);tone(165,'triangle',.18,.7,.18)}
+  if(kind==='faux'||kind==='echec'){tone(220,'triangle',.2,.5);tone(165,'triangle',.18,.7,.18)}
   else{for(const at of[0,.32]){tone(1320,'sine',.3,1.4,at);tone(2640,'sine',.1,.9,at);tone(1980,'triangle',.05,1.1,at)}}
 }
 function showAlert(d){
@@ -432,7 +450,7 @@ function showAlert(d){
     const a=P(d.who),b=P(d.tgt);
     if(d.type==='vol'){title='Défi démasqué !';duo=`<div class="duo">${avatar(a)}<span class="arrow">→</span>${avatar(b)}</div>`}
     else if(d.type==='faux'){title='Fausse alerte';duo=`<div class="duo">${avatar(a)}</div>`}
-    else{title='Défi réussi';duo=`<div class="duo">${avatar(a)}</div>`}
+    else{title=d.type==='echec'?'Défi échoué':'Défi réussi';duo=`<div class="duo">${avatar(a)}</div>`}
     body=describe(d)
   }
   $('#alert').dataset.event=d.id||'';
@@ -534,6 +552,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.tab){ui.tab=b.dataset.tab;renderAR();return}
   if(b.dataset.pick){const id=b.dataset.id;if(b.dataset.pick==='#bz-who'){ui.who=ui.who===id?null:id}else if(b.dataset.pick==='#bz-tgt'){ui.tgt=ui.tgt===id?null:id}else{ui.dwho=ui.dwho===id?null:id}renderAR();return}
   if(b.dataset.act==='vol'){if(!ui.who||!ui.tgt){toast('Choisis qui buzze et contre qui');return}addEvent({type:'vol',who:ui.who,tgt:ui.tgt,size:b.dataset.size},`${label(ui.who)} vole ${pl_(pts(S,b.dataset.size))} à ${label(ui.tgt)}`);ui.who=ui.tgt=null;renderAR();return}
+  if(b.dataset.act==='echec'){
+    if(!ui.dwho){toast('Choisis le joueur');return}
+    addEvent({type:'echec',who:ui.dwho},'Défi échoué enregistré');
+    ui.dwho=null;renderAR();return
+  }
   if(b.dataset.act==='reussi'){if(!ui.dwho){toast('Choisis l\'invité');return}addEvent({type:'reussi',who:ui.dwho,size:b.dataset.size},`${label(ui.dwho)} : +${pl_(pts(S,b.dataset.size))}`);ui.dwho=null;renderAR();return}
   if(b.dataset.del&&view()==='arbitre'){const id=b.dataset.del;commit(s=>{s.events=s.events.filter(x=>x.id!==id)});return}
 });
@@ -610,11 +633,13 @@ function qr(img,url){
     .replace(/white/g,'#eac582').replace(/black/g,'#190f0c').replace('<svg ','<svg shape-rendering="crispEdges" '));
 }
 function roster(){return S.players.filter(p=>p.present!==false).map(({id,nom})=>({id,nom}))}
+const needsTarget=type=>type==='vol'||type==='faux';
+const needsSize=type=>type==='reussi'||type==='vol';
 function validEvent(e,state=S){
   const active=id=>state.players.some(p=>p.id===id&&p.present!==false);
-  return e&&['vol','reussi','faux'].includes(e.type)&&active(e.who)
-    &&(e.type==='reussi'||(e.tgt!==e.who&&active(e.tgt)))
-    &&(e.type==='faux'||SIZES.includes(e.size));
+  return e&&['vol','reussi','faux','echec'].includes(e.type)&&active(e.who)
+    &&(!needsTarget(e.type)||(e.tgt!==e.who&&active(e.tgt)))
+    &&(!needsSize(e.type)||SIZES.includes(e.size));
 }
 function broadcast(state){
   revision++;
@@ -642,8 +667,8 @@ function serve(c){
     }
     last=Date.now();
     const item={id:uid(),t:last,type:e.type,who:e.who};
-    if(e.type!=='reussi')item.tgt=e.tgt;
-    if(e.type!=='faux')item.size=e.size;
+    if(needsTarget(e.type))item.tgt=e.tgt;
+    if(needsSize(e.type))item.size=e.size;
     onData({...S,events:[...S.events,item]});
     save(S);
     c.send({received:true});
@@ -771,8 +796,8 @@ function attach(connection,tab=false){
     });
 }
 function updateFields(){
-  fields.tgt.disabled=fields.kind.value==='reussi';
-  fields.size.disabled=fields.kind.value==='faux';
+  fields.tgt.disabled=!needsTarget(fields.kind.value);
+  fields.size.disabled=!needsSize(fields.kind.value);
   for(const input of [fields.tgt,fields.size])input.parentNode.classList.toggle('hide',input.disabled);
   for(const opt of fields.tgt.options)opt.disabled=!!opt.value&&opt.value===fields.who.value;
   if(fields.tgt.value===fields.who.value)fields.tgt.value='';
