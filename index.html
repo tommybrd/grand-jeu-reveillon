@@ -46,6 +46,7 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 .top h1::before,.top h1::after{content:"✦";display:inline-block;margin:0 1.4vw;color:var(--gold);font:normal .5em serif;vertical-align:middle}
 .tools{position:absolute;right:0;display:flex;gap:.45vw}
 .tools button{display:grid;place-items:center;background:#100a0a66;color:var(--mut);border:1px solid var(--line);border-radius:50%;min-height:0;width:max(32px,2.4vw);aspect-ratio:1;padding:0}
+#snd[aria-pressed=false] svg{background:linear-gradient(45deg,transparent 45%,currentColor 46% 54%,transparent 55%)}
 .tools svg{width:52%;height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tools button:hover,.tools [aria-pressed=true]{color:var(--gold2);background:#d9b56a30}
 .board{grid-column:1/-1;padding-bottom:2vh;border-bottom:1px solid var(--line)}
@@ -206,7 +207,7 @@ dialog::backdrop{background:#000b}
   <div class="top">
     <h1 class="gold">Le grand jeu du Réveillon</h1>
     <div class="tools">
-      <button id="snd" title="Activer le son" aria-label="Activer le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+      <button id="snd" title="Activer les sons du jeu" aria-label="Activer les sons du jeu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
       <button id="fs" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
     </div>
   </div>
@@ -491,7 +492,7 @@ function showAlert(d){
   }
   $('#alert').dataset.event=d.id||'';
   $('#alert-in').innerHTML=`<h2 class="gold">${title}</h2>${duo}<p>${body}</p>`;
-  $('#alert').classList.remove('hide');sound(d==='rev'?'vol':d.type);
+  $('#alert').classList.remove('hide');if(d!=='rev')sound(d.type);
   clearTimeout(alertT);alertT=setTimeout(()=>$('#alert').classList.add('hide'),7000);
 }
 
@@ -567,6 +568,7 @@ function stopPlayer(){
 function fallback(){
   stopPlayer();
   if(!hearth.hasAttribute('src'))hearth.src='media/feu.mp4';
+  hearth.muted=true;
   hearth.play().catch(()=>{});
 }
 function playerMessage(event,func,args=[]){
@@ -585,6 +587,7 @@ window.addEventListener('message',e=>{
     playerMessage('command','playVideo');
   }
   const state=msg?.event==='onStateChange'?msg.info:msg?.info?.playerState;
+  if(msg?.info?.muted===false)playerMessage('command','mute');
   if(state===1){
     clearInterval(handshake);
     clearTimeout(deadline);
@@ -638,6 +641,14 @@ const target=()=>{const d=+S.demo||0;return d&&Date.now()<d+30000?d:+MIDNIGHT};
 let lastSec=null;const celebrated=new Set();
 function cheer(){if(!ac)return;const t=ac.currentTime;[523,659,784,1047,1319].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),a=t+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,a);g.gain.exponentialRampToValueAtTime(.25,a+.02);g.gain.exponentialRampToValueAtTime(0.0001,a+.9);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+1)})}
 function click(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1100;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(0.0001,t+.12);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}
+let lastCue='';
+function countdownSound(targetTime,seconds){
+  const cue=targetTime+'/'+seconds;
+  if(lastCue===cue)return;
+  lastCue=cue;
+  if(seconds===60||seconds===0)sound('bell');
+  else if(seconds>0&&seconds<=10)click();
+}
 // Repères horaires du 31 décembre. La dernière minute reste réservée à minuit.
 function hourlyCountdown(ms){
   const hour=3600000,remaining=Math.round(ms/hour),offset=ms-remaining*hour;
@@ -647,6 +658,7 @@ function hourlyCountdown(ms){
   $('.cd').classList.toggle('hourly',active);
   if(!active)return;
   const arrived=offset<=0,seconds=Math.ceil(offset/1000);
+  countdownSound(+MIDNIGHT-remaining*hour,arrived?0:seconds);
   dial.classList.toggle('arrived',arrived);
   $('#hour small').textContent=arrived?'Avant minuit':`Avant ${24-remaining} h`;
   $('#hour strong').textContent=arrived?`H-${remaining}`:seconds;
@@ -661,7 +673,7 @@ function tick(){
   const fin=$('#final'),tv=view()==='tele';
   if(tv&&ms>0&&ms<=60000){
     const sec=Math.ceil(ms/1000);
-    if(sec!==lastSec){lastSec=sec;fin.className='';fin.innerHTML=`<div><div class="n${sec<=10?' pulse':''}">${sec}</div><div class="l">${sec<=10?'Tous ensemble !':'Préparez vos coupes'}</div></div>`;if(sec<=10)click()}
+    if(sec!==lastSec){lastSec=sec;fin.className='';fin.innerHTML=`<div><div class="n${sec<=10?' pulse':''}">${sec}</div><div class="l">${sec<=10?'Tous ensemble !':'Préparez vos coupes'}</div></div>`;countdownSound(T,sec)}
   }else if(tv&&ms<=0&&ms>-30000){
     if(!celebrated.has(T)){celebrated.add(T);celebrate();cheer();fin.className='happy';fin.innerHTML=`<div><div class="n gold">Bonne année 2027 !</div><div class="l">${demo?'Test réussi : la télé suit bien':'Bisous, vœux et champagne'}</div></div>`}
   }else if(!fin.classList.contains('hide')){fin.className='hide';fin.innerHTML='';lastSec=null}
@@ -712,7 +724,26 @@ $('#dlg-yes').addEventListener('click',()=>{
   },'Jeu réinitialisé · La partie est prête');
 });
 $('#alert').addEventListener('click',()=>$('#alert').classList.add('hide'));
-$('#snd').addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();sound('vol');$('#snd').setAttribute('aria-pressed','true');toast('Son activé')}catch{toast('Son indisponible')}});
+$('#snd').addEventListener('click',async()=>{
+  const btn=$('#snd');
+  btn.disabled=true;
+  try{
+    if(ac){
+      await ac.close();
+      ac=null;
+    }else{
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      await ac.resume();
+    }
+    toast(ac?'Sons du jeu activés · Cheminée muette':'Sons du jeu coupés');
+  }catch{ac=null;toast('Son indisponible')}
+  finally{
+    btn.setAttribute('aria-pressed',String(!!ac));
+    btn.title=ac?'Couper les sons du jeu':'Activer les sons du jeu';
+    btn.setAttribute('aria-label',btn.title);
+    btn.disabled=false;
+  }
+});
 $('#fs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('Plein écran refusé par le navigateur')}});
 
 /* Connexion à la partie partagée */
