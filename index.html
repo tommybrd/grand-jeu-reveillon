@@ -287,7 +287,7 @@ dialog::backdrop{background:#000b}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SIZES=['XS','S','M','L'];
-const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Juliette','Gabin'];
+const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Gabin'];
 const guestKey=name=>name.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const initialPlayers=guests.map(nom=>({nom,id:'invite-'+guestKey(nom).replaceAll(' ','-'),present:true}));
 const DEF={cfg:{pts:{XS:1,S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
@@ -298,7 +298,7 @@ let ui={tab:'buzz',who:null,tgt:null,dwho:null},queue=Promise.resolve(),ac=null,
 function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players:[],pending:Array.isArray(d.pending)?d.pending:[],events:Array.isArray(d.events)?d.events:[]}}
 const pts=(st,z)=>+st.cfg.pts[z]||0;
 const P=id=>S.players.find(p=>p.id===id);
-const label=id=>{const p=P(id);return p?p.nom:'Invité inconnu'};
+const label=id=>{if(id===null)return 'un ancien invité';const p=P(id);return p?p.nom:'Invité inconnu'};
 
 function compute(st){
   const sc={},used={},ev=[];
@@ -542,6 +542,15 @@ function goLocal(){
   let d=null;try{d=JSON.parse(localStorage.getItem('qg-etat')||'null')}catch{}
   // Conserver les scores, les identifiants existants et les absences.
   const state=norm(d);
+  // Retirer les anciens invités prédéfinis sans toucher aux ajouts manuels.
+  const retired=id=>id?.startsWith('invite-')&&!initialPlayers.some(p=>p.id===id);
+  if(state.players.some(p=>retired(p.id))){
+    state.players=state.players.filter(p=>!retired(p.id));
+    state.pending=state.pending.filter(e=>!retired(e.who)&&!retired(e.tgt));
+    // Les points et jokers déjà attribués aux autres joueurs restent acquis.
+    state.events=state.events.filter(e=>!retired(e.who)).map(e=>retired(e.tgt)?{...e,tgt:null}:e);
+    try{localStorage.setItem('qg-etat',JSON.stringify(state))}catch{}
+  }
   for(const guest of initialPlayers){
     if(!state.players.some(p=>p.id===guest.id||guestKey(p.nom)===guestKey(guest.nom)))state.players.push({...guest});
   }
