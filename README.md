@@ -5,7 +5,7 @@
 1. Sur le navigateur qui affichera la télé, ouvrir [Administration](https://tommybrd.github.io/grand-jeu-reveillon/#arbitre) avant l’arrivée des invités.
 2. Déplier « Connecter mon téléphone admin » et scanner le QR privé avec le téléphone de l’organisateur. Toute personne possédant ce lien peut gérer cette partie.
 3. Dans le même onglet, choisir « Voir l’écran télé ». Garder cet onglet ouvert. Chaque rechargement crée une nouvelle session et nécessite de scanner à nouveau les codes.
-4. Les invités scannent le QR de la télé pour envoyer un événement. L’organisateur valide ou refuse les demandes sur son téléphone. Seules les demandes validées modifient le classement.
+4. Les invités scannent le QR de la télé pour envoyer un événement. Le rebondissement s’applique immédiatement. En cas d’erreur, ouvrir **Journal** dans l’administration et toucher **Annuler** sur la ligne concernée. Les points et les jokers sont recalculés.
 
 ## Fonctionnement
 
