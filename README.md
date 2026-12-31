@@ -20,4 +20,4 @@ Les onglets du même navigateur communiquent avec BroadcastChannel. Pour les té
 - media/credits.txt donne les crédits de la vidéo de cheminée.
 - avatars contient les médaillons des invités. Sur macOS, toon2.js permet de créer un effet dessin animé avec CoreImage et Vision.
 
-Les défis XS, S, M et L valent respectivement 1, 2, 4 et 6 points par défaut.
+Les défis S, M et L valent respectivement 2, 4 et 6 points par défaut.
