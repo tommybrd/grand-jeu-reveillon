@@ -75,6 +75,15 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 .cd small{display:block;color:#ffdfa3;letter-spacing:.3em;text-transform:uppercase;font-size:max(13px,1.08vw)}
 .cd strong{display:block;white-space:nowrap;font:normal min(7.4vw,13vh)/1.1 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .cd strong.days{font-size:5.25vw}
+.cd.hourly{display:none}
+#hour{grid-area:3/2/5/3;justify-self:center;align-self:center;position:relative;width:min(36vw,44vh);aspect-ratio:1;display:grid;place-content:center;text-align:center;border-radius:50%;color:#fff3d4;background:radial-gradient(#180805ed 15%,#240e06b8 64%,transparent 71%);text-shadow:0 2px 8px #170801;container-type:inline-size}
+#hour svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#eec577}
+#hour .arc{stroke:#ffe09a;stroke-width:3;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .8s linear;filter:drop-shadow(0 0 3px #f49b26)}
+#hour small{font-size:5cqw;letter-spacing:.18em;text-transform:uppercase;color:#ffdd97}
+#hour strong{font:normal 39cqw/1.12 Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+#hour .stars{font-size:6cqw;color:#ffdc91;letter-spacing:.3em;padding-left:.3em}
+#hour.arrived strong{font-size:27cqw;animation:pu .7s ease-out}
+#hour.arrived{box-shadow:0 0 4vh #fbb53c42}
 .side{grid-area:3/1/5/2}
 .rules{grid-area:3/3;color:var(--mut)}
 #tele h2{color:var(--gold2);font-size:max(21px,1.9vw);font-style:italic;margin:1vh 0 2vh}
@@ -97,6 +106,7 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
  #players:has(> :nth-child(11)) .card{flex:0 0 calc(25% - 4px)}
  .card{max-width:none}.card .av{width:min(15vw,9vh)}.card h3{font-size:clamp(14px,3vw,22px)}
  .bells svg{width:10px}
+ #hour{width:50vw}
  .cd{min-height:50vw;position:relative}
  .cd strong{font-size:12vw}.cd strong.days{font-size:9vw}
  #backdrop{top:var(--fire-top);left:0;width:100%;height:56vw;mask-image:linear-gradient(transparent,black 35% 77%,transparent)}
@@ -204,6 +214,15 @@ dialog::backdrop{background:#000b}
     <div id="players"></div>
   </section>
   <div class="cd"><small id="cdl">Avant 2027</small><strong id="cd">--:--:--</strong></div>
+  <div id="hour" class="hide" role="timer">
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+      <circle cx="120" cy="120" r="118" stroke-width=".6"/>
+      <circle cx="120" cy="120" r="111" stroke-width="5" pathLength="60" stroke-dasharray=".1 .9"/>
+      <circle cx="120" cy="120" r="103" opacity=".35"/>
+      <circle class="arc" cx="120" cy="120" r="103" pathLength="60" stroke-dasharray="60"/>
+    </svg>
+    <small></small><strong></strong><span class="stars" aria-hidden="true">✦ ✧ ✦</span>
+  </div>
   <aside class="side">
     <h2>Rebondissements</h2>
     <ul class="feed" id="feed"></ul>
@@ -312,15 +331,17 @@ dialog::backdrop{background:#000b}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SIZES=['S','M','L'];
-const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Gabin','Romy','Tommy'];
-const guestKey=name=>name.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const guests=['Hélio','Olivier','Bru','Flo ♀','Flo ♂','Lyna','Julien','Léonie','Gabin','Romy','Tommy'];
+// Les noms affichés changent, les identifiants des scores et portraits restent stables.
+const floNames=new Map([['flo t','Flo ♀'],['flo m','Flo ♂']]);
+const guestKey=name=>name.replace('♀','T').replace('♂','M').trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const initialPlayers=guests.map(nom=>({nom,id:'invite-'+guestKey(nom).replaceAll(' ','-'),present:true}));
 const DEF={cfg:{pts:{S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
 const MIDNIGHT=new Date(2027,0,1,0,0,0);
 let S=structuredClone(DEF),ready=false,local=false,first=true,seen=new Set(),lastPhase=null;
 let ui={tab:'buzz',who:null,tgt:null,dwho:null},queue=Promise.resolve(),ac=null,alertT=0,toastT=0;
 
-function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players:[],events:Array.isArray(d.events)?d.events:[]}}
+function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players.map(p=>({...p,nom:floNames.get(guestKey(p.nom))||p.nom})):[],events:Array.isArray(d.events)?d.events:[]}}
 // Conserver les points des anciennes missions XS, même sans barème sauvegardé.
 const pts=(st,z)=>+(st.cfg.pts[z]??(z==='XS'?1:0))||0;
 const P=id=>S.players.find(p=>p.id===id);
@@ -576,12 +597,12 @@ function celebrate(){
   party=Date.now()+25000;
   requestAnimationFrame(frame);
 }
-function burst(){const x=W*(0.15+Math.random()*0.7),y=H*(0.12+Math.random()*0.35),c=FIRE[Math.random()*FIRE.length|0],c2=FIRE[Math.random()*FIRE.length|0];for(let i=0;i<100;i++){const a=Math.random()*6.283,v=(Math.random()*4+1.5)*DP;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:i%3?c:c2,r:(Math.random()*1.4+1.1)*DP})}}
+function burst(){const x=W*(0.15+Math.random()*0.7),y=H*(0.12+Math.random()*0.35),c=FIRE[Math.random()*FIRE.length|0],c2=FIRE[Math.random()*FIRE.length|0];for(let i=0;i<100;i++){const a=Math.random()*6.283,v=(Math.random()*4+1.5);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,c:i%3?c:c2,r:(Math.random()*1.4+1.1)})}}
 function frame(t){
   g2.clearRect(0,0,W,H);
   if(view()!=='tele'||motion.matches){sparks=[];return}
   if(Date.now()<party&&t-lastBurst>550){lastBurst=t;burst()}
-  for(const k of sparks){k.x+=k.vx;k.y+=k.vy;k.vy+=0.045*DP;k.vx*=0.985;k.vy*=0.985;k.life-=0.011;g2.globalAlpha=Math.max(0,k.life);g2.fillStyle=k.c;g2.beginPath();g2.arc(k.x,k.y,k.r,0,6.283);g2.fill()}
+  for(const k of sparks){k.x+=k.vx;k.y+=k.vy;k.vy+=0.045;k.vx*=0.985;k.vy*=0.985;k.life-=0.011;g2.globalAlpha=Math.max(0,k.life);g2.fillStyle=k.c;g2.beginPath();g2.arc(k.x,k.y,k.r,0,6.283);g2.fill()}
   sparks=sparks.filter(k=>k.life>0);g2.globalAlpha=1;
   if(sparks.length||Date.now()<party)requestAnimationFrame(frame);
 }
@@ -590,8 +611,23 @@ const target=()=>{const d=+S.demo||0;return d&&Date.now()<d+30000?d:+MIDNIGHT};
 let lastSec=null;const celebrated=new Set();
 function cheer(){if(!ac)return;const t=ac.currentTime;[523,659,784,1047,1319].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),a=t+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,a);g.gain.exponentialRampToValueAtTime(.25,a+.02);g.gain.exponentialRampToValueAtTime(0.0001,a+.9);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+1)})}
 function click(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1100;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(0.0001,t+.12);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}
+// Repères horaires du 31 décembre. La dernière minute reste réservée à minuit.
+function hourlyCountdown(ms){
+  const hour=3600000,remaining=Math.round(ms/hour),offset=ms-remaining*hour;
+  const active=remaining>=1&&remaining<=23&&offset<=60000&&offset>-10000;
+  const dial=$('#hour');
+  dial.classList.toggle('hide',!active);
+  $('.cd').classList.toggle('hourly',active);
+  if(!active)return;
+  const arrived=offset<=0,seconds=Math.ceil(offset/1000);
+  dial.classList.toggle('arrived',arrived);
+  $('#hour small').textContent=arrived?'Avant minuit':`Avant ${24-remaining} h`;
+  $('#hour strong').textContent=arrived?`H-${remaining}`:seconds;
+  $('#hour .arc').style.strokeDashoffset=arrived?0:60-seconds;
+}
 function tick(){
   const T=target(),ms=T-Date.now(),demo=T!==+MIDNIGHT,p=n=>String(n).padStart(2,'0');
+  hourlyCountdown(!demo&&view()==='tele'?ms:0);
   $('#cd').classList.toggle('days',ms>86399000);
   if(!demo&&ms<=0){$('#cdl').textContent='Bonne année';$('#cd').textContent='2027 !'}
   else{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;$('#cdl').textContent=demo?'Décompte de test':'Avant 2027';$('#cd').textContent=(d?d+' j ':'')+p(h)+':'+p(m)+':'+p(x)}
@@ -873,7 +909,7 @@ form.addEventListener('submit',e=>{
   timeout=setTimeout(disconnected,12000);
 });
 $('#retry').onclick=()=>location.reload();
-new ResizeObserver(()=>$('#tele').style.setProperty('--fire-top',$('.cd').offsetTop+'px')).observe($('.board'));
+new ResizeObserver(()=>$('#tele').style.setProperty('--fire-top',($('#hour').classList.contains('hide')?$('.cd'):$('#hour')).offsetTop+'px')).observe($('.board'));
 if(!remoteAdmin&&view()!=='evenement')goLocal();
 show();
 }
