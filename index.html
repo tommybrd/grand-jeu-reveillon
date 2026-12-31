@@ -360,7 +360,7 @@ const P=id=>S.players.find(p=>p.id===id);
 const label=id=>{if(id===null)return 'un ancien invité';const p=P(id);return p?p.nom:'Invité inconnu'};
 
 function compute(st){
-  const sc={},used={},ev=[],won={},lost={};
+  const sc={},used={},ev=[],won={},lost={},at={};
   for(const p of st.players){sc[p.id]=0;used[p.id]=0}
   for(const e of st.events){
     if(!(e.who in sc)){sc[e.who]=0;used[e.who]=0}
@@ -371,10 +371,14 @@ function compute(st){
     if(e.type==='reussi'){sc[e.who]+=n;d.delta=n}
     else if(e.type==='vol'){if(st.cfg.mode==='tous')used[e.who]++;sc[e.who]+=n;d.delta=n}
     else if(e.type==='faux'){used[e.who]++;if(used[e.who]>st.cfg.jokers){sc[e.who]-=1;d.delta=-1;d.cost=1}else d.joker=used[e.who]}
+    if(d.delta)at[e.who]=+e.t||0;
     ev.push(d)
   }
-  return{sc,used,ev,won,lost}
+  return{sc,used,ev,won,lost,at}
 }
+// Classement : points, puis cloches (jokers) restantes, puis le premier arrivé à ce score.
+function rankBy(at){return(a,b)=>b.s-a.s||b.left-a.left||(at[a.p.id]??Infinity)-(at[b.p.id]??Infinity)||String(a.p.nom).localeCompare(b.p.nom)}
+const sameRank=(at,a,b)=>a.s===b.s&&a.left===b.left&&(at[a.p.id]??Infinity)===(at[b.p.id]??Infinity);
 const pl_=n=>`${n} pt${Math.abs(n)>1?'s':''}`;
 function describe(d){
   const a=esc(label(d.who)),b=esc(label(d.tgt));
@@ -417,17 +421,17 @@ function results(wins,losses){
 
 /* Rendu télé */
 function renderTV(flashIds=[]){
-  const{sc,used,ev,won,lost}=compute(S);
-  const pl=S.players.filter(p=>p.present!==false).map(p=>({p,s:sc[p.id]||0,left:Math.max(0,S.cfg.jokers-(used[p.id]||0))})).sort((a,b)=>b.s-a.s||String(a.p.nom).localeCompare(b.p.nom));
+  const{sc,used,ev,won,lost,at}=compute(S);
+  const pl=S.players.filter(p=>p.present!==false).map(p=>({p,s:sc[p.id]||0,left:Math.max(0,S.cfg.jokers-(used[p.id]||0))})).sort(rankBy(at));
   const best=pl[0]?.s;
-  const leaders=pl.filter(x=>x.s===best);
+  const leaders=pl.filter(x=>pl[0]&&sameRank(at,x,pl[0]));
   const showPodium=leaders.length>0&&(best!==0||leaders.length<pl.length);
   const names=$('#leaders');
   names.textContent=showPodium?leaders.map(x=>x.p.nom).join(' · '):'';
   names.classList.toggle('compact',names.textContent.length>15);
   $('#podium').classList.toggle('hide',!showPodium);
   const cards=pl.map(x=>{
-    const top=showPodium&&x.s===best;
+    const top=showPodium&&leaders.includes(x);
     const bells=Array.from({length:S.cfg.jokers},(_,k)=>BELL(k<x.left,false)).join('');
     return`<article class="card${top?' first':''}${flashIds.includes(x.p.id)?' flash':''}">
       ${avatar(x.p)}
@@ -456,8 +460,8 @@ function renderAR(){
   if(ui.tgt===ui.who)ui.tgt=null;
   chips('#bz-who',ui.who);chips('#bz-tgt',ui.tgt,ui.who);chips('#df-who',ui.dwho);
   sizeBtns('#bz-ok','vol');sizeBtns('#df-ok','reussi');
-  const{sc,used,ev}=compute(S);
-  $('#j-scores').innerHTML=S.players.map(p=>({p,s:sc[p.id]||0})).sort((a,b)=>b.s-a.s).map(x=>`<div><span>${esc(x.p.nom)}</span><strong>${x.s} · jokers ${Math.max(0,S.cfg.jokers-(used[x.p.id]||0))}</strong></div>`).join('')||'<p class="hint">Aucun invité.</p>';
+  const{sc,used,ev,at}=compute(S);
+  $('#j-scores').innerHTML=S.players.map(p=>({p,s:sc[p.id]||0,left:Math.max(0,S.cfg.jokers-(used[p.id]||0))})).sort(rankBy(at)).map(x=>`<div><span>${esc(x.p.nom)}</span><strong>${x.s} · jokers ${x.left}</strong></div>`).join('')||'<p class="hint">Aucun invité.</p>';
   $('#j-log').innerHTML=ev.slice().reverse().map(d=>`<li><span>${hhmm(d.t)} · ${describe(d)}</span><button type="button" data-del="${esc(d.id)}" aria-label="Annuler cette action">Annuler</button></li>`).join('')||'<li><span>Rien pour l\'instant.</span></li>';
   const a=document.activeElement;
   if(!a||!a.closest('#pts,#jk,#jm')){
