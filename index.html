@@ -794,13 +794,19 @@ const CLOUD_KEY='sb_publishable_nZ22SYZlBTOjAN-K_IuxSg_USnDF1_3';
 let cloudES=null;
 function cloudHost(id){
   if(cloudES)return;
-  let last=0,busy=false;const done=new Set();
+  // Tous les salons (un QR scanné avant un rechargement de la télé reste valable).
+  // Le dernier numéro lu est gardé : un rechargement ne rejoue rien et ne perd rien.
+  const LK='reveillon-cloud-last';let last=+localStorage.getItem(LK)||-1,busy=false;const done=new Set();
   const poll=async()=>{
     if(busy)return;busy=true;
     try{
-      const r=await fetch(`${CLOUD}?room=eq.${encodeURIComponent(id)}&id=gt.${last}&order=id.asc&select=id,payload`,{headers:{apikey:CLOUD_KEY},cache:'no-store'});
+      if(last<0){
+        const r0=await fetch(`${CLOUD}?select=id&order=id.desc&limit=1`,{headers:{apikey:CLOUD_KEY},cache:'no-store'});
+        if(!r0.ok)return;const top=await r0.json();last=top[0]?.id||0;localStorage.setItem(LK,last);return;
+      }
+      const r=await fetch(`${CLOUD}?id=gt.${last}&order=id.asc&select=id,payload`,{headers:{apikey:CLOUD_KEY},cache:'no-store'});
       if(r.ok)for(const row of await r.json()){
-        last=Math.max(last,row.id);
+        last=Math.max(last,row.id);localStorage.setItem(LK,last);
         const msg=row.payload;if(!msg||done.has(msg.n))continue;done.add(msg.n);
         const e=msg.event;if(!validEvent(e))continue;
         const item={id:uid(),t:Date.now(),type:e.type,who:e.who};
