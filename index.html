@@ -52,7 +52,11 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 .card h3{font-size:max(16px,1.58vw);margin:.45vh 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.first .av{filter:drop-shadow(0 0 .6vw #ffb93099)}
 .card.first h3{color:var(--gold2)}
-.rk{position:absolute;top:.3vh;left:.3vw;border-radius:50%;background:var(--gold2);color:#281000;font:bold 1.1vw/1.8vw Georgia,serif;width:1.8vw;z-index:1}
+#podium{display:flex;align-items:center;gap:.8em;padding:.6em 0 .85em;margin-bottom:1em;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at left,#ebae4221,transparent 80%);color:var(--gold2)}
+#podium svg{width:3.3em;flex:none}
+#podium small{display:block;text-transform:uppercase;letter-spacing:.18em;font-weight:600}
+#leaders{display:block;font:600 1.8em/1.1 Georgia,serif;color:var(--ivory);margin-top:.15em}
+#leaders.compact{font-size:1.12em}
 .sc{font:600 max(16px,1.42vw)/1.2 Georgia,serif;color:var(--gold2)}
 .sc span{font:400 .72em Jost,sans-serif;margin-left:.25em}
 .bells{display:flex;justify-content:center;gap:.08vw;margin-top:.3vh}
@@ -82,7 +86,7 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
  .top h1::before,.top h1::after{display:none}
  #players{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px}
  .card{max-width:none}.card .av{width:min(15vw,9vh)}.card h3{font-size:clamp(14px,3vw,22px)}
- .rk{font-size:12px;width:18px;line-height:18px}.bells svg{width:10px}
+ .bells svg{width:10px}
  .cd{min-height:50vw;position:relative}
  .cd strong{font-size:12vw}.cd strong.days{font-size:9vw}
  #hearth{top:var(--fire-top);left:0;width:100%;height:56vw;mask-image:linear-gradient(transparent,black 35% 77%,transparent)}
@@ -191,7 +195,17 @@ dialog::backdrop{background:#000b}
     <h2>Rebondissements</h2>
     <ul class="feed" id="feed"></ul>
   </aside>
-  <section class="rules"><h2>Défis secrets</h2><div id="rules"></div></section>
+  <section class="rules">
+    <div id="podium" class="hide" role="status" aria-atomic="true">
+      <svg viewBox="0 0 64 72" aria-hidden="true">
+        <defs><linearGradient id="trophy"><stop stop-color="#b77b26"/><stop offset=".45" stop-color="#fff1bc"/><stop offset="1" stop-color="#d89e3f"/></linearGradient></defs>
+        <path d="M15 10H4Q4 32 23 32M49 10H60Q60 32 41 32" stroke="url(#trophy)" fill="none" stroke-width="4"/>
+        <path fill="url(#trophy)" d="M12 4H52Q51 38 35 42V51L44 55V58H20V55L29 51V42Q13 38 12 4M15 61H49L53 68H11Z"/>
+        <text x="32" y="31" text-anchor="middle" fill="#613706" font-family="Georgia,serif" font-size="26" font-weight="bold">1</text>
+      </svg>
+      <div><small>En tête</small><strong id="leaders"></strong></div>
+    </div>
+    <h2>Défis secrets</h2><div id="rules"></div></section>
   <a class="qrbox hide"><span><strong>Scanne pour envoyer</strong>un événement</span><img class="qr" alt="QR code pour envoyer un événement"></a>
 </section>
 
@@ -346,12 +360,18 @@ const BELL=(on,dark)=>{const f=on?(dark?'#1a1408':'#f3dfa6'):'none',s=on?(dark?'
 function renderTV(flashIds=[]){
   const{sc,used,ev}=compute(S);
   const pl=S.players.filter(p=>p.present!==false).map(p=>({p,s:sc[p.id]||0,left:Math.max(0,S.cfg.jokers-(used[p.id]||0))})).sort((a,b)=>b.s-a.s||String(a.p.nom).localeCompare(b.p.nom));
-  let rank=0,prev=null;
-  const cards=pl.map((x,i)=>{if(x.s!==prev){rank=i+1;prev=x.s}
-    const top=rank===1&&x.s>0;
+  const best=pl[0]?.s;
+  const leaders=pl.filter(x=>x.s===best);
+  const showPodium=leaders.length>0&&(best!==0||leaders.length<pl.length);
+  const names=$('#leaders');
+  names.textContent=showPodium?leaders.map(x=>x.p.nom).join(' · '):'';
+  names.classList.toggle('compact',names.textContent.length>15);
+  $('#podium').classList.toggle('hide',!showPodium);
+  const cards=pl.map(x=>{
+    const top=showPodium&&x.s===best;
     const bells=Array.from({length:S.cfg.jokers},(_,k)=>BELL(k<x.left,false)).join('');
     return`<article class="card${top?' first':''}${flashIds.includes(x.p.id)?' flash':''}">
-      ${ev.length?`<span class="rk">${rank}</span>`:''}${avatar(x.p)}
+      ${avatar(x.p)}
       <h3 title="${esc(x.p.nom)}">${esc(x.p.nom)}</h3>
       <div class="sc">${x.s}<span>${Math.abs(x.s)>1?'pts':'pt'}</span></div>
       <div class="bells" aria-label="${x.left} jokers restants">${bells}</div></article>`});
