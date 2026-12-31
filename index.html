@@ -140,7 +140,7 @@ body.tv{background:#100a0a;--mut:#d8bfa1;--line:#dcb37058}
 .chip svg{width:56px;height:56px}
 .chip[aria-pressed=true]{border-color:var(--gold2);background:#2c2433}
 .chip[disabled]{opacity:.3;cursor:default}
-.verd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.verd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .verd button{border-radius:14px;font-size:18px;display:grid;line-height:1.1}
 .verd button small{font-weight:400;font-size:12px}
 .verd.ok button{background:linear-gradient(135deg,#d7ecd2,var(--sage));color:#14210f}
@@ -225,7 +225,7 @@ dialog::backdrop{background:#000b}
       <select name="kind"><option value="reussi">J’ai réussi un défi</option><option value="echec">J’ai échoué sans être démasqué</option><option value="vol">J’ai démasqué un joueur</option><option value="faux">J’ai lancé une fausse alerte</option></select>
     </label>
     <label class="hide">Contre qui ?<select name="tgt" disabled required></select></label>
-    <label>Taille du défi<select name="size" required><option value="">Choisir la taille</option><option>XS</option><option>S</option><option>M</option><option>L</option></select></label>
+    <label>Taille du défi<select name="size" required><option value="">Choisir la taille</option></select></label>
     <button disabled>Envoyer</button>
   </form>
   <button class="hide" id="retry">Se reconnecter</button>
@@ -305,17 +305,18 @@ dialog::backdrop{background:#000b}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SIZES=['XS','S','M','L'];
+const SIZES=['S','M','L'];
 const guests=['Hélio','Olivier','Bru','Flo T','Flo M','Lyna','Julien','Léonie','Gabin','Romy','Tommy'];
 const guestKey=name=>name.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const initialPlayers=guests.map(nom=>({nom,id:'invite-'+guestKey(nom).replaceAll(' ','-'),present:true}));
-const DEF={cfg:{pts:{XS:1,S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
+const DEF={cfg:{pts:{S:2,M:4,L:6},jokers:3,mode:'tous'},phase:'jeu',players:initialPlayers,events:[]};
 const MIDNIGHT=new Date(2027,0,1,0,0,0);
 let S=structuredClone(DEF),ready=false,local=false,first=true,seen=new Set(),lastPhase=null;
 let ui={tab:'buzz',who:null,tgt:null,dwho:null},queue=Promise.resolve(),ac=null,alertT=0,toastT=0;
 
 function norm(d){d=d||{};const c=d.cfg||{};return{cfg:{pts:{...DEF.cfg.pts,...(c.pts||{})},jokers:Number.isFinite(+c.jokers)?+c.jokers:3,mode:c.mode==='erreurs'?'erreurs':'tous'},phase:d.phase==='revelation'?'revelation':'jeu',demo:+d.demo||0,players:Array.isArray(d.players)?d.players:[],events:Array.isArray(d.events)?d.events:[]}}
-const pts=(st,z)=>+st.cfg.pts[z]||0;
+// Conserver les points des anciennes missions XS, même sans barème sauvegardé.
+const pts=(st,z)=>+(st.cfg.pts[z]??(z==='XS'?1:0))||0;
 const P=id=>S.players.find(p=>p.id===id);
 const label=id=>{if(id===null)return 'un ancien invité';const p=P(id);return p?p.nom:'Invité inconnu'};
 
@@ -623,6 +624,7 @@ const [,room,key]=location.hash.split('/');
 const remoteAdmin=view()==='arbitre'&&!!room&&!!key;
 const guest=view()==='evenement';
 const form=$('#eventForm'),fields=form.elements;
+for(const size of SIZES)fields.size.add(new Option(size,size));
 let peer,channel,revision=0,adminKey,timeout;
 const admins=new Set();
 const hostUrl=location.origin+location.pathname;
